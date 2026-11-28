@@ -1400,3 +1400,21 @@ clearing an open lot:
 - **Other things that make LODs stick up close (Cfx forum, fivem#2752), to check next if the build-match is not it:** a map file
   that overrides newer map data; broken parent/child LOD links in an edited ymap; the archetype pool limit (65,535); distance
   scaling settings.
+
+## Blurry / far-away version of the map showing up close: check in this order (2026-11-28)
+Antonio's words for it: "the low resolution version streaming", "the distance version spawning in". It is the LOD / SLOD model
+drawing where the HD model should be, or an HD model drawing without its textures. Fixed at the Vinewood Bowl by the first two
+steps; verified on the rig after the rebuild (`ch2_04_land06` / `land07` / `land04` all `HasModelLoaded` true, hill crisp).
+1. **Which game files did the edit come from?** Every ymap / ytyp / ydr we re-ship must come from the server's game build (b3258),
+   read through `tools/site_rebuild/game_files.ps1`, never the Steam install (newer). Check each extracted file's source path: no
+   Steam `update\update.rpf`, no pack missing from the build's dlclist (mp2024_02, mp2025*, patch2025*). A newer copy can be
+   missing HD entities the build's LOD tree still points at, so only the LOD draws.
+2. **Did a re-export strip embedded textures?** Re-saved Rockstar models must keep Sollumz's `embedded` flags. Smear / grey shards
+   = a texture that lived inside the .ydr was dropped.
+3. **Prove it with an A/B on the rig, same camera:** resource OFF, then ON. At each step read `HasModelLoaded(GetHashKey(name))`
+   for the HD models in view (names from the ymap) and shoot the view. HD false only with the resource on = our file broke it.
+4. Then the other causes (Cfx forum, fivem#2752): broken parentIndex / LOD links in an edited ymap, the archetype pool limit,
+   distance-scaling settings, client streaming memory (texture budget note 2026-11-10).
+- **PowerShell trap met on the way:** variable names ignore case, so a dot-sourced helper's loop `$m` overwrote the caller's `$M`
+  (the project folder) and grass_cut died on "Join-Path ... empty string". A dot-sourced helper prefixes all its own variables
+  (game_files.ps1 uses `$gf...`).
