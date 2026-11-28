@@ -1418,3 +1418,20 @@ steps; verified on the rig after the rebuild (`ch2_04_land06` / `land07` / `land
 - **PowerShell trap met on the way:** variable names ignore case, so a dot-sourced helper's loop `$m` overwrote the caller's `$M`
   (the project folder) and grass_cut died on "Join-Path ... empty string". A dot-sourced helper prefixes all its own variables
   (game_files.ps1 uses `$gf...`).
+
+## Sky showing through at the site edge: ground that went with a removed model (Block Boyz at the Bowl, 2026-11-28)
+Seen only in the client fly-through: a light-blue strip between the new lot and Marlowe Dr's sidewalk, both sides of the driveway
+(sky, so it hides at night; GetWaterHeight said no water). Cause: site_clear removes every model of the area's own family that stands
+on the site, WHOLE. The Bowl's entrance model `ch2_04_vbsign01` (47 x 128 m) stood on the site but also drew the verge outside it;
+with it gone nothing drew there. Every offline gate passed (collision is still there: the verge's collision is in Rockstar's ybn).
+- **Find it offline:** `tools/site_rebuild/orphan_ground.py`: the up-facing faces of every cleared model (entity position + rotation;
+  ymap XML stores the INVERSE quaternion: conjugate it), outside the site, minus what every kept model near the site draws (ground
+  models AND road models: the road model draws the sidewalk), minus the road collision mask. Here: 3 pieces, 542 m2 (vbsign01 434,
+  fur_04/05, v00, bcarpark1). vanilla_models.py lists cleared.tsv (the area's own family that site_clear removes) and cover.tsv
+  (kept models within 200 m) so vanilla_extract -Ydr pulls them.
+- **Fix (Antonio's pick: our ground out to the road):** site_outline.py adds the pieces to SITE after the lot is measured (the lot
+  keeps its size), grown only into the seam and never onto road cells; site_plan's 3 m road check exempts those strips but still
+  fails any site on the road. Gate: `orphan_ground.py --gate` after site_plan in the build: nothing may be orphaned.
+- **Pin a defect from a video frame to world coords:** rebuild the same scripted camera, cast rays down on a 1-2 m grid, and keep
+  the hits whose `GetScreenCoordFromWorldCoord` lands on the defect's pixels.
+- **Clear the chat before recording** (`TriggerEvent('chat:clear')` on the client): the join line stays on screen otherwise.
