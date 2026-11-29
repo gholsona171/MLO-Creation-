@@ -185,10 +185,11 @@ and `site/poles.tsv`. Copy them into the project's `tools/` and point them at it
 | `site_rebuild/grass_at.ps1` | The grass-instance batches near a point: archetype, count, scale, lod, blade colours |
 | `site_rebuild/lawn_grass.py` | Grows a lawn with vanilla grass batches in its own ymap (GrassInstanceList, contentFlags 1024) |
 | `site_rebuild/vanilla_extract.ps1` | Everything in a box from the server's game build: map XML (world-wide maps only with an entity in the box: the street wires), lodlights, .ybn; or named .ydr |
-| `site_rebuild/vanilla_models_bowl_example.py` | Which vanilla models near the site are terrain / wires / cleared / cover (SINK models bypass the reach filter) |
+| `site_rebuild/vanilla_models_bowl_example.py` | Which vanilla models near the site are terrain / wires / trim / cleared / cover (TRIM models are named: they bypass the reach filter) |
+| `site_rebuild/trim_bowl_example.py` | Cut a KEPT vanilla drawable back where the lot now runs (delete faces by texture + region, bisect ground faces on the line): a planter's wall stub and cross wall, a road's curb in a drive mouth. Blender, no shapely (site_plan's pure-Python polygon tests) |
 | `site_rebuild/powerline_bowl_example.py` | A moved street pole (spans rebuilt at Rockstar's insulators) + a new pole line round the lot with a service drop to the building, spans drawn with Rockstar's cable shader |
 | `site_rebuild/cw_import.ps1` | CodeWalker XML -> .ydr for every `*.ydr.xml` in a folder, each loaded back as the check |
-| `site_rebuild/roadworks_bowl_example.py` | A driveway apron, and a round road end of blacktop only (the road's own asphalt on its own mirrored mapping, out to the curve), as closed solids on a constrained triangulation |
+| `site_rebuild/roadworks_bowl_example.py` | A round road end of blacktop only (the road's own asphalt on its own mirrored mapping, out to the curve), and a clipped hedge along a line on the grade (Rockstar's rsn_am_hedge_02), as closed solids |
 | `site_rebuild/road_end_bowl_example.py` | The round end's geometry: the circle tangent to both cut curbs (straight lead + one arc), the road's height and slope carried past the cut and eased level, the asphalt mapping fitted per mirrored half, the grade hold and the lot carried up to the curve (`lot_reach`) |
 | `site_rebuild/tex_extract_bowl_example.ps1` | Rockstar textures by name for the server's game build; `name@dict.ytd` from one dictionary, `name@model.ydr` from a model's own embedded textures |
 | `site_rebuild/ybn_procs.ps1` | Material / procedural id / colour combinations of the collision at a point |

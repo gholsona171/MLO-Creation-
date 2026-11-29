@@ -1,5 +1,6 @@
 """The vanilla drawables the site steps edit, listed from the extracted maps (../vanilla/*.ymap.xml, vanilla_extract.ps1 -Box):
-  * the drawn ground (site_plan.TERRAIN_RX: land / beach / trail ... models, and the SINK models) placed as HD / orphan HD within REACH of the site:
+  * every site_plan.TRIM model (kind 'trim', wherever its origin is): trim.py cuts it back where the lot runs out to the road;
+  * the drawn ground (site_plan.TERRAIN_RX: land / beach / trail ... models) placed as HD / orphan HD within REACH of the site:
     terrain.py lowers them under the new grade (a model with nothing on the site comes out unchanged and is not shipped);
   * every merged wire mesh (site_plan.WIRE_RX) within REACH: wires.py cuts / re-hangs them;
   * every model of the area's own map family (ch2_04_*: the Bowl's buildings, rails, car parks, its entrance) that site_clear removes:
@@ -7,8 +8,9 @@
     that ground goes with it, leaving sky; orphan_ground.py finds those faces (../vanilla/cleared.tsv: name, x, y, z, rotation);
   * every other model that stays within COVER of the site (roads and their sidewalks, signs, kept ground: cover.tsv, same columns):
     what they draw is not orphaned (orphan_ground.py subtracts it).
-Archetypes the maps name only by hash are skipped (none of the ground or wire models here are). Road models (cs4_roads_*) are left
-alone: the site keeps 3 m off every road, and editing them would clash with every road mod.
+Archetypes the maps name only by hash are skipped (none of the ground or wire models here are). Road models are left
+alone (editing them clashes with road mods): the site keeps 3 m off every road, except where it runs out to the curb (site_plan.FRONT)
+and the one road model trim.py cuts there (its curb at the drive mouth).
 Run: py -3 vanilla_models.py     Output ../vanilla/models.txt (one comma list for vanilla_extract.ps1 -Ydr) + models.tsv (name, kind,
 x, y, z of its placement; every ground / wire placement must be identity-rotated, the steps assume it) + cleared.tsv"""
 import glob, os, re, sys, xml.etree.ElementTree as ET
@@ -39,10 +41,10 @@ def main():
             if fam and a.startswith(fam) and SC.clears(e): cleared.setdefault(a, set()).add(rec)
             elif not SC.clears(e) and not PROP.match(a) and not SP.WIRE_RX.search(a) and SP.near_site(rec[0], rec[1], COVER):
                 cover.setdefault(a, set()).add(rec)
-            kind = 'wire' if SP.WIRE_RX.search(a) else 'terrain' if (SP.TERRAIN_RX.search(a) and not ROAD.search(a)) or a in SP.SINK else None
+            kind = 'trim' if a in SP.TRIM else 'wire' if SP.WIRE_RX.search(a) else 'terrain' if SP.TERRAIN_RX.search(a) and not ROAD.search(a) else None
             if not kind: continue
             p = e.find('position'); x, y, z = (float(p.get(k)) for k in 'xyz')
-            if not SP.near_site(x, y, REACH) and a not in SP.SINK: continue     # (a SINK model is named: its origin may lie far off the site)
+            if not SP.near_site(x, y, REACH) and a not in SP.TRIM: continue     # (a TRIM model is named: its origin may lie far off the site)
             q = e.find('rotation'); assert abs(float(q.get('z'))) < 1e-4 and abs(float(q.get('w'))) > 0.9999, f'{a}: not identity-rotated'
             rec = (kind, round(x, 4), round(y, 4), round(z, 4))
             assert seen.get(a, rec) == rec, f'{a}: placed twice at different spots'

@@ -1490,3 +1490,32 @@ road end not meeting the lot, an L of planter wall floating. All fixed in the bu
   `shapely.constrained_delaunay_triangles` per piece, then check every edge is shared by two faces run opposite ways.
 - **Lot edits go where the outline is measured** (site_outline), not in site_plan (Blender imports it without shapely). Re-run the
   measurement unchanged first and confirm the output is byte-identical before changing it.
+
+## Open blacktop to the street: trim kept models, cut the curb, colour match (Block Boyz at the Bowl, 2026-11-29)
+
+Antonio after the round road end: "There should be no grass. Let's just make it all the way open", delete the stone wall, a hedge
+along the road (he picked one of two plan concepts), the road end's colour was off, and the driveway ramp (a slab) was wrong.
+All fixed and checked on the rig (shots bb_fix/r8_*).
+- **Vertex colour G is the artificial ambient: set it to 0 on outdoor pieces.** Rockstar's road has Colour0 = (255, 0, x, 255).
+  Our kit wrote (1, 1, 1, 1), so our asphalt lit itself and read paler / browner than the same texture on the road beside it.
+  Write Colour0 = (1, 0, 1, 1) on every outdoor piece (lot_build `export(vcol1=...)`). Check the road's own values with
+  `tools/site_rebuild/vcol_stats.py`.
+- **Trim kept vanilla models, don't sink them** (`trim_bowl_example.py`). Sinking a planter's walls under the new grade left pale,
+  stretched cut ends. Instead copy the model (same name) and delete faces: walls by texture + where their centre lies (cut at a
+  cross wall, so the wall that stays ends against something), ground faces bisected on the zone's edge first. Blender's Python has
+  no shapely: use site_plan's pure-Python `inpoly` / `seg_dist`. When you remove something that was sunk, check what else that
+  sinking was hiding: a cross wall standing over the lot floated once the lot was graded under it.
+- **The drive mouth: cut the curb out of the road model, don't lay a slab over it.** A concrete slab capped over the curb read as
+  a brown box with the curb edges poking through. Delete the road model's curb faces (im_kerbs03) inside the mouth, and run the
+  lot's blacktop to the gutter's foot (the drawn road surface less curb and paint, traced per row) + 15 cm. Keep the gutter: the
+  asphalt's own edge kinks round a drain, the gutter's foot does not.
+- **"Open to the road" zones (FRONT):** a polygon where the lot runs out to the curb instead of 3 m off the road. Subtract the
+  DRAWN road (every up-facing face, curb top included), not the 0.25 m collision cells: the cells leave stair steps, and once a
+  kept model's grass under them is gone they show sky behind the curb. Grade a FRONT zone as a bank (blend from the lot's plane
+  to the road's own height), not on the lot's plane: where the road falls 1.5 m along the frontage, the plane stood the blacktop
+  0.9 m over the curb (the ground gate's EDGE_STEP caught it).
+- **A hedge piece**: a closed chamfered box along a line on the grade, Rockstar's rsn_am_hedge_02 (+ _n, _s), BUSHES collision
+  (`roadworks_bowl_example.py`). The side UV must run over the real profile height including the skirt, or the leaves streak.
+  Run its end over the open end of the wall it continues.
+- **Rig clock**: the client's NetworkOverrideClockTime loses to Renewed-Weathersync. Set the server's
+  `GlobalState.currentTime = {hour = 13, minute = 0}` and `GlobalState.freezeTime = true`, then unfreeze when done.

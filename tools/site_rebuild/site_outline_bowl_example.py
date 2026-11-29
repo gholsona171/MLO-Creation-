@@ -19,10 +19,19 @@ is pasted into site_plan.py as data, which then checks itself against the collis
         to the same ROAD_CLEAR. Graded (grade.py) and drawn as natural ground (ground.py), not paved.
   distance to a road edge = Euclidean distance from each 0.25 m sample to the nearest road sample (ground_scan.py's mask) minus half
   a sample, so the 3 m is kept from the outer edge of the road's collision.
-  DRIVE the one way in and out (Marlowe Dr's west edge, east of the lot, the loop's south-east corner: lot_plan): a paved apron
-        WIDTH m wide (an in lane over an out lane) from the lot across the 3 m verge onto the road, ROAD_LAP m over the road's own
-        collision edge all along (traced per 0.25 m row: the edge is not straight), with a curb return of FLARE_R m each side (a
-        quarter circle tangent to the road edge and the throat). It joins both outlines.
+  DRIVE the one way in and out (Marlowe Dr's west edge, east of the lot, the loop's south-east corner: lot_plan): the lot's blacktop
+        WIDTH m wide (an in lane over an out lane) from the lot across the 3 m verge onto the road, ROAD_LAP m over the road's drawn
+        gutter (asphalt_edge, traced per 0.25 m row: the edge is not straight; trim.py takes Rockstar's curb out of the mouth,
+        MOUTH, so the blacktop runs flat onto the road: Antonio 2026-11-29 "your driveway ramp ... not done right"), with a
+        curb return of FLARE_R m each side (a quarter circle tangent to the road edge and the throat). It joins both outlines.
+  FRONT site_plan.FRONT: the lot runs right out to the road's collision edge (Antonio 2026-11-29: "There should be no grass. Let's just
+        make it all the way open"), up to the drawn curb's back edge: Marlowe Dr's frontage from the spur to the road end, and Vinewood Park Dr's north verge from the
+        curve past the Bowl planter's first cross wall and palm bed (trim.py cuts the planter's wall stub and ground back to it).
+  ORPHANS the ground outside the site that only removed models drew (orphan_ground.py; the Bowl's entrance drew the verge along
+        Marlowe Dr): added to SITE after the lot is measured, so it is graded + drawn as our natural ground out to the sidewalk.
+        Order: orphan_ground.py (on the previous outline) -> site_outline.py -> the build.
+  ROAD END the lot's blacktop runs up to the round road end's curve (road_end.lot_reach: the ground between them, within
+        road_end.REACH m of both, joins the lot; Antonio 2026-11-29: "Make it blacktop to curve. The grass is not necessary").
 Run: py -3 site_outline.py      Output ../site_outline.json {lot, site, drive} (world x, y, counter-clockwise) + ../review/site_outline.png"""
 import json, math
 import numpy as np
@@ -32,13 +41,17 @@ import shapely
 from shapely.geometry import Polygon, Point, box
 from shapely.ops import unary_union
 import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
+import sys; sys.path.insert(0, str(Path(__file__).resolve().parent)); import road_end as RE
 M = Path(__file__).resolve().parents[1]
 ROAD_CLEAR, MARGIN, SIMPLIFY, Z_LOT, SMOOTH, SEAT_PAD, CLUB_PAVE = 3.0, 0.35, 0.6, 130.0, 4.0, 4.0, 16.0
 CLIFF, CLIFF_PAD = 1.5, 2.0
+ORPHAN_JOIN, ORPHAN_FILL = 0.15, 2.0                                # orphan_ground pieces: grown to meet the outline; most a join may fill
 BANK_SLOPE, BANK_MIN, BANK_ROOM, MANSION_X = 1.0, 1.0, 10.0, 563.0   # the bank: 1 up in 1 (Rockstar's own hillside cuts), >= 1 m of grass
 SPUR = (840.0, 400.0, 910.0, 484.0)                         # x0, y0, x1, y1: not paved (south of the driveway's curb)
-DRIVE = dict(name='in_out', yc=498.0, width=13.0, flare=4.0, road_lap=0.10, inner_x=884.0)   # yc: its centre line (world y);
+DRIVE = dict(name='in_out', yc=498.0, width=13.0, flare=4.0, road_lap=0.15, inner_x=884.0)   # yc: its centre line (world y);
 #   inner_x: how far west the apron runs (into the lot, past its 3 m verge)
+CURB_TEX = ('im_kerbs03', 'im_roadmarkings')                   # not the road's surface (asphalt_edge): the curb, the paint
+MOUTH_BACK = 1.5                                            # the mouth: the drive's road side back this far past the collision edge
 SEED = (760.0, 635.0)                                       # the Bowl's front parking, north-east of the stage (the stage's pad is over Z_LOT)
 BOWL = (560.0, 905.0, 400.0, 720.0)                         # x0, x1, y0, y1: where the Bowl's own empty cells count as its seating
 HOLLOW = [(560.0, 470.0), (840.0, 470.0), (840.0, 420.0), (905.0, 420.0), (905.0, 538.0), (940.0, 545.0), (940.0, 700.0),
@@ -81,12 +94,71 @@ def outlines():
     Sx = unary_union([Sx, room, L.buffer(0.05, join_style='mitre'), A.buffer(0.05, join_style='mitre')])   # the site round the hollow + driveway
     Sx = Polygon(Sx.exterior if Sx.geom_type == 'Polygon' else max(Sx.geoms, key=lambda g: g.area).exterior)
     core = L.intersection(cells_poly(paveable(Sx, lf, xs, ys, R, rs, x0, y0), xs, ys, st)).difference(box(*SPUR))
+    F = front(R, rs, x0, y0); Sx = unary_union([Sx, F]); Sx = Polygon(Sx.exterior if Sx.geom_type == 'Polygon' else max(Sx.geoms, key=lambda g: g.area).exterior)
+    Sx = with_orphans(Sx, road_cells(R, rs, x0, y0, Sx.bounds))           # (after the bank: the verge strips stay grass, the lot keeps its size)
     core = core.buffer(-SMOOTH).buffer(SMOOTH)                                                       # the hollow less the bank, the spur
     core = max(core.geoms, key=lambda g: g.area) if core.geom_type != 'Polygon' else core
     club = club_roof().buffer(CLUB_PAVE).intersection(L)
     L = unary_union([core, club, A]).buffer(1.0).buffer(-1.0).intersection(Sx.buffer(-0.05)).simplify(0.05)   # + the club, the driveway
+    L = unary_union([L, F.intersection(Sx.buffer(-0.05))]).simplify(0.05)  # + the frontage out to the curb
+    L = RE.lot_reach(L, Sx.buffer(-0.05))                               # the round road end: blacktop up to its curve
     L = Polygon(L.exterior if L.geom_type == 'Polygon' else max(L.geoms, key=lambda g: g.area).exterior)
     return [shapely.geometry.polygon.orient(P, 1.0) for P in (L, Sx)], (lf, xs, ys, R, rs, x0, y0)
+
+
+def front(R, rs, x0, y0):
+    """site_plan.FRONT less the drawn road (every up-facing face of the road model: asphalt, gutter, the curb's top) and the round road
+    end, so the blacktop meets the curb's back edge exactly. Less the road's 0.25 m collision cells it ran in stairs, and with the
+    planter's grass gone from under them the stairs showed sky behind the curb (rig, 2026-11-29)."""
+    import site_plan as SP
+    P = Polygon(SP.FRONT); x0_, y0_, x1_, y1_ = P.bounds
+    tri = [Polygon(t[:, :2]) for t in road_top() if x0_ - 2 < t[:, 0].mean() < x1_ + 2 and y0_ - 2 < t[:, 1].mean() < y1_ + 2]
+    road = unary_union([t.buffer(1e-3) for t in tri if t.area > 1e-6])
+    F = P.difference(road).difference(RE.paved())
+    return max(F.geoms, key=lambda g: g.area) if F.geom_type != 'Polygon' else F
+
+
+def road_top():
+    """the road model's up-facing triangles (n, 3, 3), world."""
+    t = np.concatenate([P[I] for _, P, _, I in RE.road_geoms()]); n = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0])
+    return t[n[:, 2] / np.maximum(np.linalg.norm(n, axis=1), 1e-9) > .3]
+
+
+_ASPH = {}
+def asphalt_edge(y):
+    """Marlowe Dr's drawn surface's west edge (world x) at world y: the road model's asphalt and gutter (its foot is the curb's; the
+    gutter widens to 1.6 m round a drain at y 503, so the asphalt's own edge would kink there) less its curb and markings."""
+    if 'u' not in _ASPH:
+        tri = [Polygon(P[t][:, :2]) for tex, P, _, I in RE.road_geoms() if not tex.startswith(CURB_TEX) for t in I
+               if 900 < P[t][:, 0].mean() < 918 and 478 < P[t][:, 1].mean() < 515]
+        _ASPH['u'] = unary_union([t.buffer(1e-3) for t in tri if t.area > 1e-6])
+    seg = _ASPH['u'].intersection(box(903.0, y - 1e-3, 918.0, y + 1e-3))
+    assert not seg.is_empty, f'no drawn asphalt east of the lot at y {y}'
+    return float(seg.bounds[0])
+
+
+def road_cells(R, rs, x0, y0, b, pad=20.0):
+    """the road's collision cells (ground_scan's 0.25 m mask) near the box b as one polygon."""
+    j, i = np.nonzero(R); x = x0 + i * rs; y = y0 + j * rs; k = (x > b[0] - pad) & (x < b[2] + pad) & (y > b[1] - pad) & (y < b[3] + pad)
+    return unary_union([box(a, c, a + rs, c + rs) for a, c in zip(x[k], y[k])])
+
+
+def with_orphans(Sx, road):
+    """the site + the ground only removed models drew (orphan_ground.py: ../site/orphan_ground.json), so ours is drawn there instead of
+    sky (Antonio 2026-11-28: our ground out to the road). Each piece touches the outline (grown ORPHAN_JOIN to close the seam); a piece
+    that does not is an error. Filling the joined outline must not swallow more than ORPHAN_FILL m2 that is neither."""
+    f = M / 'site' / 'orphan_ground.json'
+    if not f.exists(): return Sx
+    P = [Polygon(p) for p in json.load(open(f))['pieces']]
+    P = [p.union(p.buffer(ORPHAN_JOIN, join_style='mitre').intersection(Sx.buffer(ORPHAN_JOIN))).difference(road) for p in P]   # (grown only
+    #   into the seam, never onto the road)
+    for p in P: assert p.intersects(Sx), f'orphan piece at {[round(v) for v in p.bounds]} does not touch the site'
+    U = unary_union([Sx] + P); U = max(U.geoms, key=lambda g: g.area) if U.geom_type != 'Polygon' else U
+    F = Polygon(U.exterior); assert F.area - U.area <= ORPHAN_FILL, f'orphan join fills {F.area - U.area:.1f} m2'
+    F = F.difference(road.difference(Sx)); F = max(F.geoms, key=lambda g: g.area) if F.geom_type != 'Polygon' else F   # (a filled notch)
+    F = Polygon(F.exterior)
+    print('SITE_OUTLINE orphans: %d pieces, +%.0f m2' % (len(P), F.area - Sx.area))
+    return F
 
 
 def paveable(Sx, lf, xs, ys, R, rs, x0, y0):
@@ -116,10 +188,10 @@ def road_edge(R, rs, x0, y0, y):
 
 
 def apron(R, rs, x0, y0, n=12):
-    """the driveway's outline (counter-clockwise): the road side on the traced road edge minus road_lap (south -> north), the north
+    """the driveway's outline (counter-clockwise): the road side on the traced asphalt edge plus road_lap (south -> north), the north
     curb return (from the road edge round to the throat's north side, FLARE_R in), the throat west to inner_x and back, the south
     curb return. A curb return's point at offset o past the throat's side lies u = R - sqrt(R^2 - (R - o)^2) in from the road edge."""
-    D = DRIVE; h, Rf = D['width'] / 2, D['flare']; e = lambda y: road_edge(R, rs, x0, y0, y) - D['road_lap']
+    D = DRIVE; h, Rf = D['width'] / 2, D['flare']; e = lambda y: asphalt_edge(y) + D['road_lap']
     u = lambda o: Rf - math.sqrt(max(0.0, Rf * Rf - (Rf - o) ** 2))
     side = [(e(y), y) for y in np.arange(D['yc'] - h - Rf, D['yc'] + h + Rf + 1e-6, 0.25)]
     north = [(e(D['yc'] + h + o) - u(o), D['yc'] + h + o) for o in np.linspace(Rf, 0, n + 1)[1:]]
@@ -130,7 +202,9 @@ def apron(R, rs, x0, y0, n=12):
 def main():
     (L, S), (lf, xs, ys, R, rs, x0, y0) = outlines()
     assert S.contains(L.buffer(-0.1)), 'LOT inside SITE'
-    out = {'drive': dict(DRIVE, road_x=round(road_edge(R, rs, x0, y0, DRIVE['yc']), 2))}   # (+ the road's edge on its centre line)
+    out = {'drive': dict(DRIVE, road_x=round(asphalt_edge(DRIVE['yc']), 2))}           # (+ the asphalt's edge on its centre line)
+    A = apron(R, rs, x0, y0); back = min(road_edge(R, rs, x0, y0, y) for y in np.arange(A.bounds[1] + .1, A.bounds[3], 0.5)) - MOUTH_BACK
+    out['mouth'] = [(round(x, 2), round(y, 2)) for x, y in list(A.intersection(box(back, A.bounds[1], A.bounds[2] + 1, A.bounds[3])).exterior.coords)[:-1]]
     for name, P in (('lot', L), ('site', S)):
         pts = [(round(x, 2), round(y, 2)) for x, y in list(P.simplify(0.02).exterior.coords)[:-1]]
         out[name] = [q for k, q in enumerate(pts) if q != pts[k - 1]]                 # (no zero-length edge after rounding)

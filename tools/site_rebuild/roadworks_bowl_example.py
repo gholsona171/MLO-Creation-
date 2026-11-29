@@ -1,14 +1,13 @@
-"""The two road pieces where the club meets Rockstar's streets (Antonio 2026-11-28: "the driveway is not coming out right, and the
-GTA road does not meet up with the lot properly ... that road needs to be made into a proper round"; 2026-11-29 on the first round
-end: "It's not circular, it looks messy, it looks jagged. Look in the game for a good example and copy it over"):
-  bb_drive_apron  a concrete driveway apron over the drive mouth (y DRIVE yc +- APRON_HALF): from our blacktop (x APRON_X0) over the
-                  back-of-sidewalk lip (0.2 m over our asphalt) and the sloped sidewalk down to Marlowe Dr (x APRON_X1). Each row's
-                  top is the least concave (cap) profile over what is drawn there + LIFT: no lip, no step, flush at both ends.
-                  Sidewalk concrete (lot_build WALK).
+"""The road pieces where the club meets Rockstar's streets (Antonio 2026-11-28: "the GTA road does not meet up with the lot properly ...
+that road needs to be made into a proper round"; 2026-11-29: "Make it blacktop to curve", then on the road end and the drive: "There
+should be no grass ... delete the stone wall completely", a hedge along the road, picked B of review/hedge_concepts.png):
   bb_road_end     Vinewood Park Dr's west arm, cut square by Rockstar at the Bowl's old entrance, given a round end of blacktop only
-                  (road_end.py; Antonio 2026-11-29: "Make it blacktop to curve", no curb, no grass): the arm's own asphalt
-                  (im_road_019) on its own mapping and height, from the cut out to the curve, one solid per half of the mapping's
-                  mirror line.
+                  (road_end.py): the arm's own asphalt (im_road_019) on its own mapping and height, from the cut out to the curve, one
+                  solid per half of the mapping's mirror line.
+  bb_hedge        a clipped hedge (Rockstar's rsn_am_hedge_02) where the Bowl planter's stone wall stub stood (trim.py takes the stub
+                  and its cross wall out): from over the west end of the planter's wall, where Rockstar's own hedge starts on it, west
+                  along the road to past the curve's north end, HEDGE_H tall and HEDGE_W wide over the lot's blacktop (the grade), a soft chamfered top.
+(The drive needs no piece: trim.py takes Rockstar's curb out of its mouth and the lot's blacktop runs onto the asphalt, site_outline.)
 Each piece is closed solids (top, sides down under everything, bottom). Writes ../site/roadworks/roadworks.json
 {name: {pos, parts: [{mat, col, verts (local to pos), faces, uvs (per face corner, GTA v; none: box projected)}]}} for lot_build.py
 and ../review/roadworks.png.  Run: python roadworks.py  ->  ROADWORKS_PASS {...}"""
@@ -20,28 +19,11 @@ from shapely.ops import split
 T = Path(__file__).resolve().parent; sys.path.insert(0, str(T))
 import site_plan as SP, grade as GR, road_end as RE
 M = T.parent; OUT = M / 'site' / 'roadworks'
-LIFT = 0.05                     # top over every drawn surface it covers (at 2 cm the sidewalk flickered through from 20 m: rig, 2026-11-29)
-APRON_X0, APRON_X1, APRON_HALF = 905.0, 911.0, 10.5      # (the drive's 6.5 m half width + its 4 m flares)
+HEDGE = [(911.7, 538.45), (902.4, 539.35)]         # its centre line, east (over the west end of Rockstar's wall, y 538.0-538.9 at x 911) to west
+HEDGE_W, HEDGE_H, HEDGE_CH, HEDGE_UV = 1.2, 1.25, 0.18, 1.5   # width, height over the grade, top chamfer, texture repeat (m)
 SKIRT = 0.3                     # sides go this far under the lowest surface they stand on
 STEP = 0.25
 BURY = 0.10                     # the end's asphalt: its bottom this far under its top
-
-
-def need(x, y):
-    """what the apron's top must clear at (x, y): drawn road and (inside the site) our ground."""
-    d = RE.drawn(x, y)
-    z = [GR.grade_z(x, y)] if (d is None or Polygon(SP.SITE).contains(Point(x, y))) else []      # (a gap between the two: the grade)
-    if d is not None: z.append(d)
-    return max(z) + LIFT
-
-
-def cap(xs, zs):
-    """the least concave profile over the points (upper hull), read back at xs."""
-    h = []
-    for p in zip(xs, zs):
-        while len(h) >= 2 and (h[-1][0] - h[-2][0]) * (p[1] - h[-2][1]) - (h[-1][1] - h[-2][1]) * (p[0] - h[-2][0]) >= 0: h.pop()
-        h.append(p)
-    hx, hz = zip(*h); return np.interp(xs, hx, hz)
 
 
 def solid(poly, ztop, zlow):
@@ -72,21 +54,33 @@ def solid(poly, ztop, zlow):
     return vs, fs, n
 
 
-def apron():
-    yc = SP.derived()['drive']['yc']; poly = box(APRON_X0, yc - APRON_HALF, APRON_X1, yc + APRON_HALF)
-    xs = np.arange(APRON_X0, APRON_X1 + 1e-9, .025); rows = {}
-    def row(y):
-        k = round(y, 3)
-        if k not in rows:
-            z = np.array([need(x, y) for x in xs]); rows[k] = cap(xs, z)
-        return rows[k]
-    def ztop(x, y): return float(np.interp(x, xs, row(y)))
-    def zlow(x, y):
-        d = RE.drawn(x, y); return min(GR.grade_z(x, y), d if d is not None else 1e9)
-    vs, fs, n = solid(poly, ztop, zlow)
-    worst = min(z - need(x, y) for x, y, z in vs[:n])
-    assert worst > -0.005, f'bb_drive_apron: top under a drawn surface by {-worst:.3f} m'
-    return [{'mat': 'walk', 'col': 'CONCRETE', 'verts': vs, 'faces': fs}], {'area': round(poly.area, 1), 'clear_min': round(-worst, 3)}
+def hedge():
+    """sections every STEP m along HEDGE (the grade read under each section's middle), each a chamfered box profile; closed by end caps.
+    UVs: sides run along the length / height, the top along the length / across (HEDGE_UV m per repeat)."""
+    (ax, ay), (bx, by) = HEDGE[0], HEDGE[-1]; L = math.hypot(bx - ax, by - ay); d = np.array([bx - ax, by - ay]) / L; n = np.array([-d[1], d[0]])
+    w, c = HEDGE_W / 2, HEDGE_CH
+    prof = [(-w, None), (-w, HEDGE_H - c), (-w + c, HEDGE_H), (w - c, HEDGE_H), (w, HEDGE_H - c), (w, None)]    # (across, up; None: bottom)
+    ts = np.linspace(0, L, int(math.ceil(L / STEP)) + 1); vs, fs, uvs = [], [], []
+    g = [GR.grade_z(*(np.array([ax, ay]) + t * d)) for t in ts]; zb = min(min(GR.grade_z(*(np.array([ax, ay]) + t * d + s_ * w * n)) for s_ in (-1, 1)) for t in ts) - SKIRT
+    for t, gz in zip(ts, g):
+        o = np.array([ax, ay]) + t * d
+        for u, h in prof: q = o + u * n; vs.append((float(q[0]), float(q[1]), zb if h is None else gz + h))
+    k = len(prof); acc = np.r_[0, np.cumsum([math.hypot(prof[i + 1][0] - prof[i][0], (-SKIRT if prof[i + 1][1] is None else prof[i + 1][1]) - (-SKIRT if prof[i][1] is None else prof[i][1])) for i in range(k - 1)])]
+    for i in range(len(ts) - 1):
+        for j in range(k - 1):
+            a0, a1, b0, b1 = i * k + j, i * k + j + 1, (i + 1) * k + j, (i + 1) * k + j + 1
+            fs.append((a0, b0, b1, a1))
+            uvs.append([(ts[i] / HEDGE_UV, -acc[j] / HEDGE_UV), (ts[i + 1] / HEDGE_UV, -acc[j] / HEDGE_UV),
+                        (ts[i + 1] / HEDGE_UV, -acc[j + 1] / HEDGE_UV), (ts[i] / HEDGE_UV, -acc[j + 1] / HEDGE_UV)])
+        a0, a1, b0, b1 = i * k + k - 1, i * k, (i + 1) * k + k - 1, (i + 1) * k            # the bottom
+        fs.append((a0, b0, b1, a1)); uvs.append([(0, 0), (1, 0), (1, 1), (0, 1)])
+    last = (len(ts) - 1) * k
+    for cap in (list(range(k)), [last + j for j in range(k)][::-1]):                        # the two ends
+        fs.append(tuple(cap)); uvs.append([((vs[v][0] * n[0] + vs[v][1] * n[1]) / HEDGE_UV, -vs[v][2] / HEDGE_UV) for v in cap])
+    V = np.array(vs)
+    if sum(np.dot(V[f[0]], np.cross(V[f[i]], V[f[i + 1]])) for f in fs for i in range(1, len(f) - 1)) < 0:     # (outward faces)
+        fs = [tuple(reversed(f)) for f in fs]; uvs = [list(reversed(u)) for u in uvs]
+    return [{'mat': 'hedge', 'col': 'BUSHES', 'verts': vs, 'faces': fs, 'uvs': uvs}], {'length_m': round(L, 2), 'grade_z': [round(min(g), 2), round(max(g), 2)]}
 
 
 def road_end():
@@ -120,19 +114,19 @@ def picture(pieces):
     f, ax = plt.subplots(figsize=(8, 10))
     for t in RE.road_up(): ax.fill(t[:, 0], t[:, 1], color='#bbb', lw=0)
     sx, sy = Polygon(SP.SITE).exterior.xy; ax.plot(sx, sy, 'g-', lw=1); lx, ly = Polygon(SP.LOT).exterior.xy; ax.plot(lx, ly, 'k-', lw=1)
-    col = {'walk': '#c9b', 'asphalt': '#444'}
+    col = {'hedge': '#2a7a2a', 'asphalt': '#444'}
     for name, parts in pieces.items():
         for p in parts:
             for fc in p['faces']:
                 xy = np.array([p['verts'][i][:2] for i in fc]); ax.fill(xy[:, 0], xy[:, 1], color=col[p['mat']], alpha=.35, lw=0)
     ax.plot(*RE.mirror_line().T, 'y--', lw=1)
-    ax.set_xlim(888, 918); ax.set_ylim(482, 542); ax.set_aspect('equal'); ax.set_title('roadworks: apron (pink), round end asphalt (grey)')
+    ax.set_xlim(888, 918); ax.set_ylim(482, 542); ax.set_aspect('equal'); ax.set_title('roadworks: round end asphalt (grey), hedge (green)')
     f.savefig(M / 'review' / 'roadworks.png', dpi=110); plt.close(f)
 
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True); out, pieces, rep = {}, {}, {}
-    for name, fn in (('bb_drive_apron', apron), ('bb_road_end', road_end)):
+    for name, fn in (('bb_road_end', road_end), ('bb_hedge', hedge)):
         parts, r = fn(); allv = [v for p in parts for v in p['verts']]
         for p in parts: closed(name, p)
         lo = [min(v[k] for v in allv) for k in range(3)]; hi = [max(v[k] for v in allv) for k in range(3)]
