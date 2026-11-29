@@ -1519,3 +1519,32 @@ All fixed and checked on the rig (shots bb_fix/r8_*).
   Run its end over the open end of the wall it continues.
 - **Rig clock**: the client's NetworkOverrideClockTime loses to Renewed-Weathersync. Set the server's
   `GlobalState.currentTime = {hour = 13, minute = 0}` and `GlobalState.freezeTime = true`, then unfreeze when done.
+
+### Then: the whole frontage one driveway, the planter cut at his line (same day)
+Antonio circled the Marlowe Dr frontage ("make this whole thing into a driveway ... remove the arrows") and drew a line on a shot:
+"end the bushes and the wall and everything ... right before the asphalt begins".
+- **The mouth is the whole frontage, not the drive's width.** `site_outline.mouth()` traces a strip from the drive's south flare to
+  the road end: 2 m behind the gutter's foot to 15 cm over it, per 0.25 m row. trim.py deletes the curb inside it; the lot covers it.
+  Drop the drive's paint (stop bar, centre line, IN/OUT arrows) when the drive stops being a separate thing.
+- **A gutter strip can look like a curb.** With im_kerbs03 out, im_road_edge_002 (0.6 m, falls 3 cm, no step) still read as a curb.
+  NOT YET CHECKED on the rig: trimming it in the mouth too and lapping the blacktop onto the flat gutter. Probe with triangle
+  cross-sections, not face centres in a box: centres miss large triangles and say nothing about profile. That mistake gave a false
+  "15 cm lip" and a wasted build. Compare with the previous round's shot before blaming streaming.
+- **build.py prints its own BUILD_PASS early in the log.** Wait for build.sh to exit; a grep for BUILD_PASS matches too soon.
+- **Cutting a kept model at a drawn line:** fit the line to world coordinates from two things on the shot you know (here the hedge
+  ends and the curb corner), then in trim.py bisect every face within the span that crosses the line, delete everything whose
+  centre lies on the far side, and cap each cut wall / opaque hedge with one face in its own material: the convex hull, in the
+  line's plane, of that group's vertices on it, flipped to face out. Skip alpha fringe materials (no cap). The planter then ends
+  square instead of showing hollow ends. (Our own hedge piece went: his line ends the bushes there.)
+- **Rig sharing:** another session's bbcam.sh call on the same player moves the camera under you. A shot that shows somewhere
+  else is that; take the lock, re-run your own camera.
+
+## Fitting concept lots onto a vanilla shelf (Tongva vineyard survey, 2026-11-29)
+Marlowe Vineyards: the block is `ch1_09b` (base + `hei_`, one model `ch1_09b_vnyrdblg` holds every building). Natural shelf at z 139-143,
+about 9,100 m2. Tool: `tools/survey/lot_fit/fit_concepts_example.py` (reads `site_scan.ps1` + `heightmap.py` output).
+- Rockstar's buildings have no ground collision under them, so a shelf mask has holes there: fill them (`binary_fill_holes`) and give
+  those cells the shelf's level before scoring, or the fit avoids the very spot you want to build on.
+- A best-flatness fit alone turns the pool side to a rock face. Limit the headings to the view (and check the gate side by eye).
+- The fit rectangle is only a first answer: compare it with the shelf's AREA. A wall that follows the shelf's outline holds far more.
+- Fixed coordinates in other scripts (jobs, car boosting, delivery spots) can sit inside the new lot: grep the server for the area's
+  x / y and ask the buyer to do the same.
