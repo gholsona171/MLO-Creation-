@@ -1435,3 +1435,29 @@ with it gone nothing drew there. Every offline gate passed (collision is still t
 - **Pin a defect from a video frame to world coords:** rebuild the same scripted camera, cast rays down on a 1-2 m grid, and keep
   the hits whose `GetScreenCoordFromWorldCoord` lands on the defect's pixels.
 - **Clear the chat before recording** (`TriggerEvent('chat:clear')` on the client): the join line stays on screen otherwise.
+
+## Street wires, a moved pole, a new pole line, road pieces and a half-sunk planter (Block Boyz at the Bowl, 2026-11-28/29)
+Antonio's list after the club moved onto the Bowl: a pole floating on the lot, spans hanging from removed poles, the drive and the
+road end not meeting the lot, an L of planter wall floating. All fixed in the build and checked on the rig.
+- **Where the street wires live:** the area's road wires (`ch2_rdprops_w_wire_pt*`) are in a WORLD-WIDE map (`ch2_roads_long_1`,
+  extents over 3 km). A box extract that skips wide maps never sees them, so the spans to removed poles stay hanging.
+  `tools/site_rebuild/vanilla_extract.ps1` reads a wide map only when one of its entities stands in the box.
+- **Drawing a span like Rockstar's:** the cable shader, texture dictionary `ch2_rdprops_wire`, 11 points along the sag, each point
+  twice (the ribbon): normal = the wire's direction, colour B = 255 * t, texcoord (+-0.03, sag). One drawable per span, origin at
+  its middle, lodDist 183 like Rockstar's. Compile the XML with `tools/site_rebuild/cw_import.ps1` (CodeWalker XmlYdr) and load each
+  back as the check. Example generator: `tools/site_rebuild/powerline_bowl_example.py`.
+- **Moving a pole:** remove it (site_plan POLES_GONE), place the same model at the new spot on the grade, and rebuild its spans:
+  kept ends exactly where Rockstar's were; the moved ends at the same insulators, Rockstar's offsets in the old pole's frame turned
+  with the line (the old yaw = the entity's stored rotation, conjugated).
+- **Service drop to the building:** pick the wall the drop can reach (DROP_MAX). When the club moved, the back wall ended up 55 m
+  from the bank, so the drop went to the clubhouse end wall (31 m). The bank walk must prefer a spot that CAN drop (a greedy walk
+  stepped right over the only drop window and ran off the end).
+- **Models that must sink skip the reach filter:** a terrain model is listed by its ORIGIN. The planter `ch2_04_vbsign02` has its
+  origin 70 m off the site but a wall arm over the lot, so `vanilla_models` dropped it by REACH and the arm floated.
+  Anything in SINK bypasses REACH (`vanilla_models_bowl_example.py`); terrain.py cuts it along the outward site ring.
+- **Road pieces where the lot meets Rockstar's street** (`roadworks_bowl_example.py`): closed solids whose top is the least
+  concave profile (upper hull, per row, sampled every 2.5 cm) over the drawn road + our grade, + LIFT. LIFT 2 cm flickered against
+  the sidewalk from 20 m: use at least 5 cm. Strip fills: remove tips thinner than ~0.9 m (buffer -0.45 then +0.45), or a spike
+  pokes into the verge. A flat-colour concrete at 0.50 to 0.62 read cream / white in game next to Rockstar's sidewalk; about 0.36
+  sits with it.
+- **Rig helper:** the harness `t.sh srv` takes Lua, not console text: `ExecuteCommand("ensure x")`.
