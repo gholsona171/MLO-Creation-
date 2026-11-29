@@ -1465,24 +1465,28 @@ road end not meeting the lot, an L of planter wall floating. All fixed in the bu
 ## A round road end that matches Rockstar's street (Block Boyz at the Bowl, 2026-11-29)
 
 - **Show concept pictures before building a new shape.** Antonio wants to pick designs: draw 2-3 options as plan views over the real
-  road data (asphalt grey, curb as a white line, lot and grass) and ask, then build the one he picks.
-- **Build road pieces from the road's own model, not flat colours.** A concrete fill over the cut read as "messy, jagged, not
-  circular". What looked right: Rockstar's curb section measured off the curbs it continues (here 15 cm face, 2 cm round-over,
-  28 cm top, im_kerbs03 v 0.799 / 0.698 / 0.598, one repeat every ~5.9 m), its gutter strip (im_road_edge_001, 0.5 m), and the road's
-  own asphalt (im_road_019) on its own mapping. Pull embedded textures with `tex_extract_bowl_example.ps1 -Names "x@model.ydr"`.
+  road data (asphalt grey, lot and grass) and ask, then build the one he picks.
+- **Keep it plain: blacktop to the curve.** The first build carried Rockstar's curb (im_kerbs03), gutter strip (im_road_edge_001) and
+  a grass verge round the end. Antonio: get rid of all of it, "Make it blacktop to curve. The grass is not necessary, nor is the
+  concrete wall". What he wants: the road's own asphalt out to the curve, and the lot's blacktop running right up to it.
+- **Use the road's own asphalt, not a flat colour.** A concrete fill over the cut read as "messy, jagged, not circular". The road's
+  own texture (im_road_019, embedded in the road model) on its own mapping matches. Pull embedded textures with
+  `tex_extract_bowl_example.ps1 -Names "x@model.ydr"`.
 - **Rockstar mirrors road asphalt about the centre line**: u runs across and grows away from the centre on both halves. Fit one
   plane per half (tell them apart by the sign of du/dy), split the new asphalt along the mirror line, and the grain carries on across
   the seam. One plane over both halves gave a 0.6 residual.
-- **The curb shape**: carry the cut curb straight on, then one circle tangent to both curb lines (tangent where both lines are
+- **The curve**: carry the cut curb line straight on, then one circle tangent to both curb lines (tangent where both lines are
   equally far from where they meet). A true circle reads as "round"; a free spline did not hold one radius.
 - **Height past the cut**: carry the drawn height and slope on, easing the slope to level over ~4 m. Carried straight on, a 14 % arm
   climbed 0.8 m.
 - **Grade under a new road piece**: hold EVERY lattice node within 1.5 m of it (more than a 1 m cell's diagonal) 5 cm under the road,
-  including nodes just outside the site. Holding only the nodes under the asphalt left 1 m cells straddling the curb and the cut
-  that rose through it as jagged grass patches.
-- **Behind the curb**: a grass slope (the site's own grass texture) from the curb's top down to the ground over 0.6 m. Without it the
-  curb's back stood as a bare striped wall.
+  including nodes just outside the site. Holding only the nodes under the asphalt left 1 m cells straddling the edge and the cut
+  that rose through it as jagged grass patches. The lot's blacktop (3.5 cm over the grade) then meets the asphalt 1.5 cm under it.
+- **Lot up to the curve**: in site_outline, join to the lot everything inside the site within 3 m of the road end, close the
+  result (grow 3 m, shrink back) so the join with the lot's edge is rounded, clip to the site, and take the end itself out.
+  Closing only the lot and the end left a cusp, and then a grass bite where the 3.4 m grass strip along the next street met the
+  curve.
 - **Meshing**: shapely's unconstrained `triangulate` drops outline edges (cracks); cut the plan into 0.25 m squares and run
   `shapely.constrained_delaunay_triangles` per piece, then check every edge is shared by two faces run opposite ways.
-- **Lot keep-off**: trim the lot where its outline is measured (site_outline), not in site_plan (Blender imports it without shapely).
-  Re-run the measurement unchanged first and confirm the output is byte-identical before adding the trim.
+- **Lot edits go where the outline is measured** (site_outline), not in site_plan (Blender imports it without shapely). Re-run the
+  measurement unchanged first and confirm the output is byte-identical before changing it.

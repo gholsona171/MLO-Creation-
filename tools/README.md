@@ -188,8 +188,8 @@ and `site/poles.tsv`. Copy them into the project's `tools/` and point them at it
 | `site_rebuild/vanilla_models_bowl_example.py` | Which vanilla models near the site are terrain / wires / cleared / cover (SINK models bypass the reach filter) |
 | `site_rebuild/powerline_bowl_example.py` | A moved street pole (spans rebuilt at Rockstar's insulators) + a new pole line round the lot with a service drop to the building, spans drawn with Rockstar's cable shader |
 | `site_rebuild/cw_import.ps1` | CodeWalker XML -> .ydr for every `*.ydr.xml` in a folder, each loaded back as the check |
-| `site_rebuild/roadworks_bowl_example.py` | A driveway apron, and a round road end built from Rockstar's own road pieces (curb section swept along the arc, gutter strip, asphalt on the road's own mirrored mapping, a grass slope up to the curb), as closed solids on a constrained triangulation |
-| `site_rebuild/road_end_bowl_example.py` | The round end's geometry: the circle tangent to both cut curbs (straight lead + one arc), the road's height and slope carried past the cut and eased level, the asphalt mapping fitted per mirrored half, the grade hold and the lot keep-off |
+| `site_rebuild/roadworks_bowl_example.py` | A driveway apron, and a round road end of blacktop only (the road's own asphalt on its own mirrored mapping, out to the curve), as closed solids on a constrained triangulation |
+| `site_rebuild/road_end_bowl_example.py` | The round end's geometry: the circle tangent to both cut curbs (straight lead + one arc), the road's height and slope carried past the cut and eased level, the asphalt mapping fitted per mirrored half, the grade hold and the lot carried up to the curve (`lot_reach`) |
 | `site_rebuild/tex_extract_bowl_example.ps1` | Rockstar textures by name for the server's game build; `name@dict.ytd` from one dictionary, `name@model.ydr` from a model's own embedded textures |
 | `site_rebuild/ybn_procs.ps1` | Material / procedural id / colour combinations of the collision at a point |
 | `site_rebuild/vcol_stats.py` | Vertex colour layer stats of drawables (what Rockstar bakes into its ground) |

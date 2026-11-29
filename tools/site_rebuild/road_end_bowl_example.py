@@ -1,21 +1,16 @@
-"""The round end of Vinewood Park Dr's west arm (Antonio 2026-11-29 on the first try, a concrete fill over the corner: "It's not
-circular, it looks messy, it looks jagged. Look in the game for a good example and copy it over"). Rockstar cut the arm square at
-the Bowl's old entrance: its asphalt stops on a straight line from the end of Marlowe Dr's west curb (CURB_S) to the end of the
-arm's north curb (CURB_N), with no curb across. The end is built the way Rockstar builds its own streets, out of this road's own
-model (ch2_roadsb_42), and in the shape of a real dead-end street's round end (a curb that carries on and turns in one circle):
-  * the curb face: Marlowe's west curb carried straight on along its own heading, then ONE circular arc (radius ~6.0 m, a 148 deg
-    turn) tangent to both curbs: the circle of the two curb lines (tangent where both lines are equally far from where they meet,
-    the rest of the longer side straight). No kink at either curb.
-  * the curb: Rockstar's curb section measured off the two curbs it continues (a 15 cm face with a 2 cm round-over, a 28 cm top),
-    im_kerbs03 on the same strip of the texture (v 0.799 face foot, 0.698 face top, 0.598 back) repeating every KERB_REPEAT m.
-  * the gutter: Rockstar's GUTTER m strip (im_road_edge_001, u 0.5 -> 1.0 toward the curb) along the face.
-  * the verge: behind the curb the grass rises to its top over BANK m (the site's own grass texture), as a street verge meets its
-    curb (the curb's back stood 20 cm clear of the ground, a bare wall: rig, 2026-11-29).
-  * the asphalt: the arm's own surface texture (im_road_019) on the arm's own texture mapping (fitted off its vertices by the cut,
-    so the grain runs on across the seam), from the cut to the gutter, on the arm's height carried on: the drawn height and slope at
-    the cut, the slope easing to level over EASE m (the arm climbs 14 % west; carried straight on it would stand 0.7 m up).
-The lot keeps VERGE m of grass off the curb's back (site_outline.py less keep_off()); the grade within LOW_BAND m of the end sits
-LIFT under the road (grade.py reads hold()). Geometry only: numpy + shapely, no site_plan (site_plan imports this).
+"""The round end of Vinewood Park Dr's west arm. Rockstar cut the arm square at the Bowl's old entrance: its asphalt stops on a
+straight line from the end of Marlowe Dr's west curb (CURB_S) to the end of the arm's north curb (CURB_N), with no curb across.
+  * the shape (Antonio 2026-11-29, "It's not circular ... look in the game for a good example"; picked concept A): Marlowe's west
+    curb line carried straight on along its own heading, then ONE circular arc (radius ~6.0 m, a 148 deg turn) tangent to both curb
+    lines (no kink at either curb).
+  * blacktop only, to the curve (Antonio 2026-11-29 on the curb + gutter + grass verge build: "get rid of all that extra ...
+    Make it blacktop to curve. The grass is not necessary, nor is the concrete wall"): the arm's own asphalt (im_road_019) on the
+    arm's own texture mapping (fitted off its vertices by the cut, so the grain runs on across the seam), from the cut out to the
+    curve, on the arm's height carried on: the drawn height and slope at the cut, the slope easing to level over EASE m (the arm
+    climbs 14 % west; carried straight on it would stand 0.7 m up).
+  * the lot's blacktop runs up to the curve from up to REACH m away (site_outline.py: lot_reach()), so blacktop meets blacktop.
+The grade within LOW_BAND m of the end sits LIFT under the road (grade.py reads hold()). Geometry only: numpy + shapely, no
+site_plan (site_plan imports this).
 Run: py -3 road_end.py  ->  ROAD_END_PASS {...}"""
 import json, math, sys
 import numpy as np
@@ -26,15 +21,10 @@ T = Path(__file__).resolve().parent; M = T.parent
 ROAD, ROAD_POS = 'ch2_roadsb_42', (961.4821, 464.813, 108.0782)        # the road model and its placement (cover.tsv)
 CURB_S, CURB_S_DIR = (901.596, 522.434), (-0.472, 0.496)    # Marlowe Dr's west curb: its face foot's last vertex + last heading
 CURB_N, CURB_N_DIR = (904.706, 535.354), (5.750, -1.475)    # the arm's north curb: its face foot's west end + heading east
-FACE_H, ROUND_W, TOP_W = 0.15, 0.02, 0.28                   # the curb section (measured off both curbs, 2026-11-29)
-KERB_V = (0.799, 0.698, 0.598)                              # im_kerbs03 v at the face foot, the face top, the back
-KERB_REPEAT = 5.9                                           # m per texture repeat along the curb (both curbs: u 0 -> 1 in 5.8-6.0 m)
-GUTTER, GUTTER_U = 0.5, (0.5, 0.999)                        # the gutter strip's width and its u from the road side to the curb
-EASE = 4.0                                                  # the arm's slope eases to level this far past the cut (8 m left the far curb 0.8 m up, over the lot)
-STEP = 0.25                                                 # spacing along the curb
-VERGE = 1.5                                                 # grass between the curb's back and the lot
+EASE = 4.0                                                  # the arm's slope eases to level this far past the cut (8 m left the far edge 0.8 m up, over the lot)
+STEP = 0.25                                                 # spacing along the curve
+REACH = 3.0                                                 # the lot's blacktop is carried up to the curve over gaps this wide
 LIFT = 0.05                                                 # the grade under the asphalt sits this far under it
-BANK = 0.6                                                  # the grass slope behind the curb: from its top down to the ground over this
 LOW_BAND = 1.5                                              # ground nodes this near the end lie under the road (> a 1 m cell's diagonal)
 
 
@@ -54,7 +44,7 @@ def circle():
 
 
 def face():
-    """the curb face's foot from CURB_S to CURB_N: (n, 2) points every ~STEP m, and the distance along it."""
+    """the curve (the asphalt's outer edge) from CURB_S to CURB_N: (n, 2) points every ~STEP m, and the distance along it."""
     C, R, (P0, P1), _ = circle(); N = np.array(CURB_N)
     n = max(2, int(math.ceil(np.linalg.norm(P1 - P0) / STEP)))
     pts = [P0 + (P1 - P0) * k / n for k in range(n)]
@@ -67,25 +57,23 @@ def face():
 
 
 def normals(P):
-    """unit normals at each face point pointing OUT of the road (left of the direction of travel S -> N)."""
+    """unit normals at each face point pointing out of the road (left of the direction of travel S -> N)."""
     d = np.gradient(P, axis=0); d /= np.linalg.norm(d, axis=1)[:, None]
     return np.c_[-d[:, 1], d[:, 0]]
 
 
-def offset(o):
-    """the face line moved o m out of the road (negative: into the road)."""
-    P, _ = face(); return P + o * normals(P)
-
-
 def paved():
-    """everything the end covers on plan: the face line closed back across the cut, out to the curb's back."""
-    P = np.r_[offset(TOP_W), offset(0)[::-1]]
-    return unary_union([Polygon(np.r_[face()[0], [CURB_S]]).buffer(0), Polygon(P).buffer(0)])
+    """what the end covers on plan: the curve closed back across the cut."""
+    return Polygon(np.r_[face()[0], [CURB_S]]).buffer(0)
 
 
-def keep_off():
-    """what the lot keeps clear of: the end and VERGE m of grass round the curb's back."""
-    return Polygon(np.r_[offset(TOP_W + VERGE), [CURB_N], [CURB_S]]).buffer(0)
+def lot_reach(lot, site):
+    """the lot carried up to the curve: everything inside the site within REACH m of the end joins the lot, the join with the lot's
+    edge rounded off (grown REACH m, shrunk back: no point, no bite), less the end itself (closing the lot and the end alone left a
+    grass bite where Marlowe Dr's 3.4 m grass strip met the curve: rig, 2026-11-29)."""
+    end = paved(); both = unary_union([lot, end, end.buffer(REACH).intersection(site)])
+    fill = both.buffer(REACH, join_style='round').buffer(-REACH, join_style='round').intersection(end.buffer(2 * REACH)).intersection(site)
+    return unary_union([lot, fill]).difference(end)
 
 
 # ---- the road model (read lazily: site_plan only needs the plan above)
@@ -188,11 +176,11 @@ def uv_asphalt(x, y):
 
 
 def hold(X, Y):
-    """the grade under the end: (mask, z) on the lattice nodes X, Y. Every node within LOW_BAND m of what the end covers (its
-    asphalt, gutter and curb, and the drawn road beside its cut) lies LIFT under the road there, so no ground cell that reaches
-    under the end can rise through it (the lattice is 1 m: holding only the nodes under the asphalt, and the next ones behind the
-    curb at its top, left cells straddling the curb and the cut that rose through the asphalt in jagged patches: rig, 2026-11-29).
-    Behind that band the grade settles freely (grade.py END_FREE): the curb's back shows over the grass as a street curb's does."""
+    """the grade under the end: (mask, z) on the lattice nodes X, Y. Every node within LOW_BAND m of the end's asphalt (and of
+    the drawn road beside its cut) lies LIFT under the road there, so no ground cell that reaches under the end can rise through
+    it (the lattice is 1 m: holding only the nodes under the asphalt left cells straddling the edge and the cut that rose
+    through it in jagged patches: rig, 2026-11-29), and the lot's blacktop round the curve meets it flush. Behind that band the
+    grade settles freely (grade.py END_FREE)."""
     cover = paved(); near = cover.buffer(LOW_BAND); road = road_poly(); mask = np.zeros(X.shape, bool); Z = np.zeros(X.shape)
     x0, y0, x1, y1 = near.bounds
     for j, i in zip(*np.nonzero((X >= x0) & (X <= x1) & (Y >= y0) & (Y <= y1))):
@@ -213,7 +201,7 @@ def main():
         q = S + t * d; z = drawn(*(q - 0.05 * w))
         if z is not None: seam.append(surface(*q) - z)
     rep = {'centre': [round(float(v), 2) for v in C], 'radius': round(R, 2), 'turn_deg': round(turn, 1),
-           'lead_m': round(float(np.linalg.norm(lead[1] - lead[0])), 2), 'curb_len': round(float(s[-1]), 2),
+           'lead_m': round(float(np.linalg.norm(lead[1] - lead[0])), 2), 'curve_len': round(float(s[-1]), 2), 'area_m2': round(paved().area, 1),
            'face_z': [round(min(zs), 2), round(max(zs), 2)], 'seam_dz': [round(min(seam), 3), round(max(seam), 3)],
            'uv_fit_resid': round(res, 3), 'uv_fit_pts': n}
     assert max(abs(v) for v in seam) < 0.03, f'the asphalt steps at the cut: {seam}'
