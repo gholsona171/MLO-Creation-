@@ -1461,3 +1461,28 @@ road end not meeting the lot, an L of planter wall floating. All fixed in the bu
   pokes into the verge. A flat-colour concrete at 0.50 to 0.62 read cream / white in game next to Rockstar's sidewalk; about 0.36
   sits with it.
 - **Rig helper:** the harness `t.sh srv` takes Lua, not console text: `ExecuteCommand("ensure x")`.
+
+## A round road end that matches Rockstar's street (Block Boyz at the Bowl, 2026-11-29)
+
+- **Show concept pictures before building a new shape.** Antonio wants to pick designs: draw 2-3 options as plan views over the real
+  road data (asphalt grey, curb as a white line, lot and grass) and ask, then build the one he picks.
+- **Build road pieces from the road's own model, not flat colours.** A concrete fill over the cut read as "messy, jagged, not
+  circular". What looked right: Rockstar's curb section measured off the curbs it continues (here 15 cm face, 2 cm round-over,
+  28 cm top, im_kerbs03 v 0.799 / 0.698 / 0.598, one repeat every ~5.9 m), its gutter strip (im_road_edge_001, 0.5 m), and the road's
+  own asphalt (im_road_019) on its own mapping. Pull embedded textures with `tex_extract_bowl_example.ps1 -Names "x@model.ydr"`.
+- **Rockstar mirrors road asphalt about the centre line**: u runs across and grows away from the centre on both halves. Fit one
+  plane per half (tell them apart by the sign of du/dy), split the new asphalt along the mirror line, and the grain carries on across
+  the seam. One plane over both halves gave a 0.6 residual.
+- **The curb shape**: carry the cut curb straight on, then one circle tangent to both curb lines (tangent where both lines are
+  equally far from where they meet). A true circle reads as "round"; a free spline did not hold one radius.
+- **Height past the cut**: carry the drawn height and slope on, easing the slope to level over ~4 m. Carried straight on, a 14 % arm
+  climbed 0.8 m.
+- **Grade under a new road piece**: hold EVERY lattice node within 1.5 m of it (more than a 1 m cell's diagonal) 5 cm under the road,
+  including nodes just outside the site. Holding only the nodes under the asphalt left 1 m cells straddling the curb and the cut
+  that rose through it as jagged grass patches.
+- **Behind the curb**: a grass slope (the site's own grass texture) from the curb's top down to the ground over 0.6 m. Without it the
+  curb's back stood as a bare striped wall.
+- **Meshing**: shapely's unconstrained `triangulate` drops outline edges (cracks); cut the plan into 0.25 m squares and run
+  `shapely.constrained_delaunay_triangles` per piece, then check every edge is shared by two faces run opposite ways.
+- **Lot keep-off**: trim the lot where its outline is measured (site_outline), not in site_plan (Blender imports it without shapely).
+  Re-run the measurement unchanged first and confirm the output is byte-identical before adding the trim.
