@@ -94,6 +94,15 @@ def ring(poly):
     return [[round(x, 3), round(y, 3)] for x, y in list(orient(Polygon(poly) if not hasattr(poly, 'exterior') else poly, 1).exterior.coords)[:-1]]
 
 
+def outline(k):
+    """the piece's real outline on the ground: its plan's blocks (the house steps back between its gables), not the rectangle round them."""
+    import importlib, shapely
+    from shapely.affinity import rotate, translate
+    P = importlib.import_module({'house': 'plan_house', 'barn': 'plan_barn', 'shop': 'plan_works', 'gate': 'plan_gate'}[k])
+    g = shapely.unary_union([shapely.box(b['u0'], b['v0'], b['u1'], b['v1']) for b in P.BL]).buffer(.001, join_style=2).buffer(-.001, join_style=2)
+    return translate(rotate(g, P.PC['h'], origin=(0, 0)), *P.PC['c'])
+
+
 def check():
     import numpy as np, site_design as D
     from shapely.geometry import Polygon, Point, LineString
@@ -120,7 +129,7 @@ if __name__ == '__main__':
     inner = S.buffer(-6.0, join_style=2).simplify(0.1); inner = max(getattr(inner, 'geoms', [inner]), key=lambda g: g.area)
     out = {'site': SITE, 'site_ring': ring(er), 'deep': ring(inner), 'footprints': {k: ring(D.poly_of(p)) for k, p in D.PIECES.items()},
            'floors': {k: p['z'] for k, p in D.PIECES.items()},
-           'holes': [ring(D.poly_of(p).buffer(-HOLE_IN[k], join_style=2)) for k, p in D.PIECES.items()] + [ring(D.poly_of(D.POOL)), ring(D.poly_of(D.SPA))],
+           'holes': [ring(outline(k).buffer(-HOLE_IN[k], join_style=2)) for k in D.PIECES] + [ring(D.poly_of(D.POOL)), ring(D.poly_of(D.SPA))],
            'court': ring(D.COURT.intersection(S)), 'hoop': ring(D.poly_of(D.HOOP)), 'pad': ring(D.poly_of(D.PAD)),
            'pave': [[n, ring(p), z] for n, p, z, _ in D.PAVE],
            'lawn2': ring(D.LAWN2), 'wall': D.WALL, 'fire': [*D.FIRE['c'], D.FIRE['r']], 'clear_margin': CLEAR_MARGIN, 'poles': find_poles()}

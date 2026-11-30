@@ -1608,6 +1608,12 @@ Tools: `tools/estate_kit/` (buildings) and `tools/estate_kit/site/` (ground). Th
   gone. The ground gate is blind there (outside the site). Look at the site from the hill side by eye, find the strip by crossing the rays of
   two pictures (works to about 0.3 m), and take it into the outline.
 - **Tarmac polygons climb banks:** cut the court where the grade is above its own level before meshing.
-- **Walk probes:** wait on `HasCollisionLoadedAroundEntity` before unfreezing (r2 of this map: ped fell through at the first start after camera work).
+- **Cut the ground by the building's real outline, never the rectangle round it.** The house steps back between its gables; the rectangle's
+  cut left a 6 x 3 m hole before the front doors and another at the garden doors, and every ground check skipped "inside the house".
+  `site_plan.outline` uses the plan's blocks; the ground gate's `HOLE_FLOOR` needs a built floor in every cell of a cut (it found both).
+  The walk test's fall at the front door was this hole and was put down to slow loading: a ped that falls IS the finding, look there first.
+- **A planted fault must really remove the thing:** dropping triangles by their centre left the big floor triangles in place. Drop every
+  triangle over the spot.
+- **Walk probes:** wait on `HasCollisionLoadedAroundEntity` before unfreezing.
   Poll for `"result":"true"`: the harness answer itself contains `"ok":true`.
 - **Added water map cells did not float a ped at this inland height** (sea control did): the pool is drawn water, 1.1 m deep with steps.

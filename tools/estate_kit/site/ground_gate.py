@@ -13,6 +13,7 @@ On a 0.25 m grid (rays off the grid lines), tolerance in TOL; every count must b
   EDGE_STEP      along the outline (every 0.25 m) our collision 2 cm inside vs Rockstar's 2 cm outside, over TOL and over what
                  Rockstar's own untouched ground drops between the same two points (his rock faces)
   GONE_WALL      collision of the winery's walls outside the site (orphan_ground.json gone) left standing over 0.5 m
+  HOLE_FLOOR     a cell of a hole (building, pool, spa) with no built floor in it: players fall out of the world there
   FLOOR          the grade within 1 m outside a building's walls over its floor top (but the hill side of the workshop, by the design)
 Run: py -3 ground_gate.py [<stream folder>]      GROUND_GATE_PASS (+ counts) / GROUND_GATE_FAIL with the worst cells; ../site/ground_gate.json
 gate_proof.py plants a defect of every kind in a copy of the stream and checks that this gate fails on it."""
@@ -20,6 +21,7 @@ import json, re, sys, xml.etree.ElementTree as ET
 import numpy as np
 from pathlib import Path
 T = Path(__file__).resolve().parent; sys.path.insert(0, str(T))
+from scipy import ndimage
 import ground_scan as GS, grade as GR, site_plan as SP, shapely
 from shapely.geometry import Polygon
 from shapely.ops import unary_union
@@ -83,6 +85,7 @@ def run(ST, mut=None):
     pr = np.concatenate([prims(GS.bounds_of(xml(f))) for f in van]); mine = GS.tris_of(GS.bounds_of(XG / (own.name + '.xml')))
     D = {'mine': mine, 'floors': dict(SP.derived()['floors'])}
     D['dt'] = np.concatenate([ydr_tris(XG / (p.name + '.xml'), o) for p, o in tiles])
+    D['built'] = np.concatenate([np.load(f).astype(float) for f in sorted((M / 'site').glob('bld/*/tris_*.npy')) + sorted((M / 'site' / 'struct').glob('tris_*.npy'))])
     if mut: mut(D)
     mine, dt, floors = D['mine'], D['dt'], D['floors']
     col = np.concatenate([rock[f] for f in live] + [mine])
@@ -104,6 +107,9 @@ def run(ST, mut=None):
     flag('COL_HOLE', on & np.isnan(low) & np.isnan(low2), low)
     flag('COL_GRADE', inn(S.buffer(-1.5).difference(H.buffer(.03))) & ~np.isnan(low) & (np.abs(low - G) > TOL['grade']), low - G)
     flag('COL_IN_HOLE', hole & ~np.isnan(minez), minez)
+    bt = D['built']; bn = np.cross(bt[:, 1] - bt[:, 0], bt[:, 2] - bt[:, 0]); bt = bt[(bn[:, 2] > .3 * np.linalg.norm(bn, axis=1)) & (bt[..., 2].max(1) < max(floors.values()) + .4)]
+    under = GS.cast(bt, x0, y0, nx, ny, STEP, lowest=False); under2 = GS.cast(bt, x0 + .031, y0 + .027, nx, ny, STEP, lowest=False)
+    flag('HOLE_FLOOR', ndimage.binary_opening(inn(H.buffer(-.1)) & np.isnan(under) & np.isnan(under2), np.ones((3, 3))), under)      # (0.75 m clear: not the inside of a wall)
     flag('DRAWN_HOLE', on & inn(S.buffer(-.05)) & np.isnan(drawn) & np.isnan(drawn2), drawn)
     dd = drawn - minez
     flag('DRAWN_FLOAT', deep & ~np.isnan(drawn) & ~np.isnan(minez) & ((dd > TOL['drawn_hi']) | (dd < TOL['drawn_lo'])), dd)

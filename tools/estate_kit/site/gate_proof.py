@@ -17,10 +17,12 @@ def lift(k, x, y, r, dz):
 def add(k, x, y, z):
     def f(D): D[k] = np.concatenate([D[k], [[(x - 1, y - 1, z), (x + 1, y - 1, z), (x, y + 1, z)]]])
     return f
+def unfloor(D):                                              # every built face over a 3 m square in the middle of the house
+    t = D['built'][..., :2]; D['built'] = D['built'][~((t.max(1) > [hx - 1.5, hy - 1.5]).all(1) & (t.min(1) < [hx + 1.5, hy + 1.5]).all(1))]
 def floor(D): D['floors']['house'] -= .4
 e = max(SP.SITE, key=lambda p: p[0]); H = SP.holes()[0]; hx, hy = np.mean(np.array(H), 0)
 CASES = [('COL_HOLE', drop('mine', -1900, 2085, 1.5), None), ('COL_GRADE', lift('mine', -1860, 2088, 2, .1), None), ('COL_IN_HOLE', add('mine', hx, hy, 140.3), None),
-         ('DRAWN_HOLE', drop('dt', -1885, 2041, 1.2), None), ('DRAWN_FLOAT', lift('dt', -1907, 2040, 2, .12), None), ('DRAWN_IN_HOLE', add('dt', hx, hy, 140.3), None),
+         ('HOLE_FLOOR', unfloor, None), ('DRAWN_HOLE', drop('dt', -1885, 2041, 1.2), None), ('DRAWN_FLOAT', lift('dt', -1907, 2040, 2, .12), None), ('DRAWN_IN_HOLE', add('dt', hx, hy, 140.3), None),
          ('EDGE_STEP', lift('mine', e[0], e[1], 3, -.6), None), ('FLOOR', floor, None),
          ('TERRAIN_SHOWS', None, 'ch1_09b_vineland01.ydr'), ('OVERLAY_LEFT', None, 'ch1_09b_vnld01_dec.ydr'), ('ROCKSTAR_COL', None, 'ch1_09b_12.ybn'), ('GONE_WALL', None, 'ch1_09b_12.ybn')]
 

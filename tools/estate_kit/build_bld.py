@@ -103,6 +103,8 @@ def house():
     for s0, s1 in ((7.2, 11.0), (-.2, 3.4)):                                        # garden steps down to the pool terrace (3 x 0.20)
         for k in (1, 2): box('ext', (-15.55 - .40 * k, s0 - .15 * k, F0 - 1.2), (-15.55 - .40 * (k - 1), s1 + .15 * k, F0 - .20 * k), 'limestone', False)
         TK.colprism('ext', -16.75, -15.5, s0 - .1, s1 + .1, lambda a: F0 - 1.2, lambda a: F0 - .6 + (a + 16.75) / 1.25 * .6, stairs=True)
+    for k in (1, 2): box('ext', (-2.1 - .15 * k, 9.05 + .40 * (k - 1), F0 - 1.2), (3.1 + .15 * k, 9.05 + .40 * k, F0 - .18 * k), 'limestone', False)     # and to the north terrace (3 x 0.18)
+    TK.colvprism('ext', -2.2, 3.2, 9.0, 10.25, lambda a: F0 - 1.2, lambda a: F0 - (a - 9.0) / 1.25 * .55)
     # the entrance canopy: timber soffit, black edge, two posts
     box('ext', (-1.6, -11.6, F0 + 2.75), (2.6, -9.0, F0 + 2.95), 'timber'); box('ext', (-1.68, -11.68, F0 + 2.72), (2.68, -11.6, F0 + 3.0), 'frame', False)
     for u in (-1.68, 2.6): box('ext', (u, -11.6, F0 + 2.72), (u + .08, -9.0, F0 + 3.0), 'frame', False)
