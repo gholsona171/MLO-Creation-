@@ -25,12 +25,18 @@ Rockstar's drawn ground under it, ground.py drapes our ground surface on it), so
   * the round road end (road_end.hold): every node within road_end.LOW_BAND m of it lies road_end.LIFT under the road (so no 1 m
     cell reaching under it rises through), and the grass off the lot within END_FREE m of those settles between (Antonio 2026-11-29: the end's round blacktop; the lot's blacktop meets it flush).
   * the street edge (site_plan.STREET): every node within STREET_BAND m of it lies STREET_DROP under the drawn road at the nearest
-    point of it (ground.py lifts the blacktop LOT_LIFT = 0.035: 1 cm proud), so the blacktop follows the gutter / the curb's back; the
+    point of it, outside the site only as far as a cell of the site reaches (STREET_OUT: further out the road's fall took the level hold 0.2 m off
+    Rockstar's ground) (ground.py lifts the blacktop LOT_LIFT = 0.035: 1 cm proud), so the blacktop follows the gutter / the curb's back; the
     lot and frontage within STREET_FREE m of those settle between; the planter's soil bed past its cut line is left out (held with the
     rest it sank 0.5 m and left a hollow under the hedge: gate + rig, 2026-11-29).
   * round the pad (PAD_FREE m, on the lot): a smooth membrane (least squared slope) between the pad, the plane and the ramp, pulled
     lightly (LAMBDA) toward the natural ground's broad trend (a TREND_M m median). The ground under any power pole the site keeps
     stays as it is.
+  * the outline's cells on rough ground (edge_lattice; ground_gate EDGE_STEP, 2026-11-30): a 1 m lattice cuts across the rim's rock
+    ledges (0.9 m in 0.5 m at 874.6, 412.4), so along the outline it stood up to 0.4 m off the ground just outside. Where it parts
+    from Rockstar's ground there by more than SUB_TOL, the cell and the 8 round it are cut into 1/SUB m cells: Rockstar's own height
+    on and outside the outline, running into the 1 m lattice SUB_RUN m inside it (and on every edge shared with a plain cell).
+    grade_z, ground_col.py and ground.py read the same cells. Off the lot, the street and the road end (they have their own edges).
 Rockstar's ground = the lowest up-facing collision per 1 m cell (ground_scan.py, ../site/ground_raw.npz), as it is (a smoothed
 copy at the outline left 0.2 m steps against the untouched collision just outside).
 Run: py -3 grade.py      Output ../site/grade.npy + grade.json (+ grade.png). grade_z(x, y) reads it (bilinear), Blender too."""
@@ -40,8 +46,10 @@ from pathlib import Path
 T = Path(__file__).resolve().parent; M = T.parent
 PAD_GROW, LAMBDA, TREND_M, POLE_HOLD, LEG_SLOPE = 2.9, 5e-4, 41, 1.5, 0.15
 PAD_FREE = 10.0
+THIN_TOP = 0.15
 EDGE = 1.0
-STREET_BAND, STREET_DROP, STREET_FREE = 1.5, 0.025, 5.0
+STREET_BAND, STREET_OUT, STREET_DROP, STREET_FREE = 1.5, 1.0, 0.025, 5.0
+SUB_TOL, SUB_REACH, SUB_RUN = 0.15, 0.6, 0.75         # edge_lattice
 END_FREE = 4.0                                       # the grass round the road end settles this far out
 
 
@@ -53,6 +61,7 @@ def build():
     G = np.load(M / 'site' / 'ground_raw.npz'); low = G['low']; gx0, gy0, st = G['box'][:3]
     raw = low.copy()
     import ground_scan as GS; raw = GS.fill_gaps(raw)                                # (cells with no up-facing ground: the lowest next to them)
+    k = int(G['sub_k']); flat = G['sub'][::k, ::k]; raw = np.where(raw - flat > THIN_TOP, flat, raw)   # (a node on a thin wall's top: the ground beside it)
     trend = ndimage.median_filter(raw, TREND_M, mode='nearest')     # (the outside nodes keep the collision's own heights: no step)
     # nodes = the raw cells' centres (world x0 + 0.5 + i): a 1 m lattice offset by half a metre
     nyy, nxx = raw.shape; xs = gx0 + st * (np.arange(nxx) + .5); ys = gy0 + st * (np.arange(nyy) + .5)
@@ -103,14 +112,49 @@ def build():
     from scipy.spatial import cKDTree
     Q = np.array(SP.STREET); ds, qs = cKDTree(Q[:, :2]).query(np.c_[X.ravel(), Y.ravel()]); ds = ds.reshape(X.shape); zs = Q[qs, 2].reshape(X.shape)
     bed = inside & ~lotm & ~fr & (X > max(q[0] for q in SP.FRONT)) & (Y > 530) & (Y < 560)   # (the planter's soil east of its cut: not ours to lower)
-    sm = (ds <= STREET_BAND) & ~hm & ~pad & ~pole & ~bed; Z[sm] = zs[sm] - STREET_DROP
+    sm = (ds <= STREET_BAND) & (inside | (ds <= STREET_OUT)) & ~hm & ~pad & ~pole & ~bed; Z[sm] = zs[sm] - STREET_DROP
     free = inside & ~sm & ~hm & ~pad & ~pole & ~bed & (ds <= STREET_BAND + STREET_FREE)
     Z = solve(Z, free, trend)
     np.save(M / 'site' / 'grade.npy', Z); np.save(M / 'site' / 'grade_raw.npy', raw)
+    sub, fine = edge_lattice(Z, inside, G['sub'], int(G['sub_k']), xs, ys, (ds > STREET_BAND + 1) & ~ndimage.binary_dilation(hm, iterations=2))
+    np.savez_compressed(M / 'site' / 'grade_sub.npz', z=sub, cells=fine, k=int(G['sub_k']))
     info = {'origin': [float(xs[0]), float(ys[0])], 'step': float(st), 'shape': list(Z.shape), 'pad_z': SP.PAD_Z,
-            'pad_grow': PAD_GROW, 'pad_free': PAD_FREE, 'edge': EDGE, 'edge_nodes': int(edge.sum()), 'road_z': road_z, 'lambda': LAMBDA, 'trend_m': TREND_M, 'kept_poles': kept_poles, 'leg_z': SP.LEG_Z, 'road_end_nodes': int(hm.sum())}
+            'pad_grow': PAD_GROW, 'pad_free': PAD_FREE, 'edge': EDGE, 'edge_nodes': int(edge.sum()), 'road_z': road_z, 'lambda': LAMBDA, 'trend_m': TREND_M, 'kept_poles': kept_poles, 'leg_z': SP.LEG_Z, 'road_end_nodes': int(hm.sum()), 'fine_cells': int(fine.sum())}
     json.dump(info, open(M / 'site' / 'grade.json', 'w'), indent=1)
     return Z, raw, inside, pad, xs, ys
+
+
+def edge_lattice(Z, inside, rock, k, xs, ys, free):
+    """the outline's fine cells: (heights on the 1/k m nodes, mask of the 1 m cells they govern). rock: Rockstar's ground on those
+    nodes (nan = none: the 1 m lattice stays); free: the 1 m nodes off the street and the road end."""
+    import site_plan as SP, shapely as V
+    from scipy import ndimage
+    from shapely.geometry import Polygon
+    ny, nx = Z.shape; S = Polygon(SP.SITE); V.prepare(S)
+    X, Y = np.meshgrid(xs[0] + np.arange(rock.shape[1]) / k, ys[0] + np.arange(rock.shape[0]) / k)
+    i = np.minimum(np.arange(rock.shape[1]) // k, nx - 2); j = np.minimum(np.arange(rock.shape[0]) // k, ny - 2)
+    tx = np.arange(rock.shape[1]) / k - i; ty = (np.arange(rock.shape[0]) / k - j)[:, None]
+    z00, z10, z01, z11 = Z[j][:, i], Z[j][:, i + 1], Z[j + 1][:, i], Z[j + 1][:, i + 1]
+    base = np.where(tx >= ty, z00 + tx * (z10 - z00) + ty * (z11 - z10), z00 + ty * (z01 - z00) + tx * (z11 - z01))
+    rim = ndimage.binary_dilation(inside, iterations=2) & ~ndimage.binary_erosion(inside, iterations=3)
+    near = np.zeros(rock.shape, bool); near[:-1, :-1] = np.kron(rim[:-1, :-1], np.ones((k, k), bool))
+    a, b = np.nonzero(near); p = V.points(X[a, b], Y[a, b]); d = V.distance(p, S.exterior)
+    D = np.full(rock.shape, np.inf); D[a, b] = np.where(V.contains(S, p), d, -d)                    # (+ inside, - outside, inf off the rim)
+    lot = np.zeros(rock.shape, bool); lot[a, b] = V.contains(Polygon(SP.LOT).buffer(.3), p)
+    def cell(m):                                                                                      # (any node of the 1 m cell)
+        out = np.zeros((ny - 1, nx - 1), bool); q, r = np.nonzero(m)
+        for dq in (0, 1):
+            for dr in (0, 1): out[np.clip((q - dq) // k, 0, ny - 2), np.clip((r - dr) // k, 0, nx - 2)] = True
+        return out
+    ok = free[:-1, :-1] & free[1:, :-1] & free[:-1, 1:] & free[1:, 1:] & ~cell(lot)
+    off = np.isfinite(D) & (D <= .01) & (D > -SUB_REACH) & ~np.isnan(rock) & (np.abs(np.nan_to_num(rock) - base) > SUB_TOL)
+    fine = ndimage.binary_dilation(cell(off) & ok, np.ones((3, 3))) & ok
+    w = np.where(np.isfinite(D), np.clip(1 - np.maximum(np.where(np.isfinite(D), D, 0), 0) / SUB_RUN, 0, 1), 0)
+    T_ = np.where(np.isnan(rock), base, base + w * (np.nan_to_num(rock) - base))
+    plain = np.kron(~fine, np.ones((k, k), bool)); hold = np.zeros(rock.shape, bool)
+    for s in (slice(0, -1), slice(1, None)):
+        for t in (slice(0, -1), slice(1, None)): hold[s, t] |= plain
+    return np.where(hold, base, T_), fine
 
 
 def plane(x, y, origin, heading, pad_z, road_xy, road_z):
@@ -151,10 +195,28 @@ def _lattice(name):
     return _L[name]
 
 
+def _sub():
+    if 'sub' not in _L: q = np.load(M / 'site' / 'grade_sub.npz'); _L['sub'] = (q['z'], q['cells'], int(q['k']))
+    return _L['sub']
+
+
+def fine_cell(i, j):
+    """the lattice cell (i, j) (its low corner's node) is cut into 1/k m cells: k, else 0 (edge_lattice)."""
+    _, c, k = _sub(); return k if 0 <= j < c.shape[0] and 0 <= i < c.shape[1] and c[j, i] else 0
+
+
+def fine_at(x, y):
+    """fine_cell for the cell a world point lies in."""
+    _, (ox, oy), st = _lattice('grade'); return fine_cell(int(math.floor((x - ox) / st)), int(math.floor((y - oy) / st)))
+
+
 def _bilinear(name, x, y):
     Z, (ox, oy), st = _lattice(name)
     fx, fy = (x - ox) / st, (y - oy) / st
     i, j = int(math.floor(fx)), int(math.floor(fy)); i = min(max(i, 0), Z.shape[1] - 2); j = min(max(j, 0), Z.shape[0] - 2)
+    if name == 'grade' and fine_cell(i, j):                                          # (the outline's fine cells: the same triangles, 1/k m)
+        Z, _, k = _sub(); fx, fy = fx * k, fy * k
+        i = min(max(int(math.floor(fx)), i * k), i * k + k - 1); j = min(max(int(math.floor(fy)), j * k), j * k + k - 1)
     tx, ty = min(max(fx - i, 0.0), 1.0), min(max(fy - j, 0.0), 1.0)
     # each lattice square as two flat triangles split on its (i, j) - (i + 1, j + 1) diagonal: exactly the surface ground_col.py
     # (the collision) and ground.py (the drawn ground) build, so what is planned, drawn and stood on are one (a smooth bilinear

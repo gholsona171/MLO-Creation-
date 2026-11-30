@@ -1,5 +1,5 @@
-"""The site's drawn ground: the whole site (site_plan.SITE) draped over the new grade (grade.grade_z) on a 1 m world grid (every line
-of ground_col.py's 2 m collision grid is one of its lines), each grid cell clipped exactly to the site's outline. Rockstar's own
+"""The site's drawn ground: the whole site (site_plan.SITE) draped over the new grade (grade.grade_z) on a 1 m world grid (the
+collision's own cells, ground_col.py; the outline's fine cells, grade.edge_lattice, in their 1/k m cells), each grid cell clipped exactly to the site's outline. Rockstar's own
 ground under it is lowered out of sight by terrain.py.
   * GRASS (site_plan.SITE off the paved lot: the banks and the Bowl's old seating slope), LIFT m over the grade: the same 4-layer
     ground shader on the Bowl's own hillside textures (VERGE: the brush grass, the red grass and the dry ground of ch2_04_land07),
@@ -132,9 +132,9 @@ def face(key, pts, mi, uvs):
 
 
 # ---- the ground: every 1 m cell; the grass (the site less the lot) and the blacktop (the lot), each clipped to its outline
-def cell_piece(poly, x0, y0):
+def cell_piece(poly, x0, y0, size=CELL):
     vs = []
-    for (x, y) in clip(poly, x0, y0, x0 + CELL, y0 + CELL):
+    for (x, y) in clip(poly, x0, y0, x0 + size, y0 + size):
         if not vs or abs(vs[-1][0] - x) > 1e-5 or abs(vs[-1][1] - y) > 1e-5: vs.append((x, y))
     if len(vs) >= 3 and abs(vs[0][0] - vs[-1][0]) < 1e-5 and abs(vs[0][1] - vs[-1][1]) < 1e-5: vs.pop()
     if len(vs) < 3: return None
@@ -192,18 +192,59 @@ def street_cell(x0, y0):
     return (900 < cx < 907 and 520 < cy < 537) or any((cx - a) ** 2 + (cy - b) ** 2 < 2.25 for a, b, _ in SP.STREET if b > 485.5)
 
 
+# ---- the blacktop on the street: it laps the drawn road DRAPE over it, its edge one line (on the 1 m lattice it dipped under the road and came
+# up again along Marlowe Dr: a jagged edge, rig 2026-11-30). roadworks.py writes the road's triangles and edge.
+DRAPE, RUNUP = 0.02, 0.6
+_rt = np.load(M_ / 'site' / 'roadworks' / 'street_tris.npy'); _re = np.load(M_ / 'site' / 'roadworks' / 'street_edge.npy')
+_A, _V0, _V1 = _rt[:, 0], _rt[:, 1] - _rt[:, 0], _rt[:, 2] - _rt[:, 0]; _den = _V0[:, 0] * _V1[:, 1] - _V1[:, 0] * _V0[:, 1]; _ok = np.abs(_den) > 1e-9; _dn = np.where(_ok, _den, 1)
+STREET_BOX = (_re[:, 0].min() - 1, _re[:, 0].max() + 1, _re[:, 1].min() - 1, _re[:, 1].max() + 1)
+
+
+def road_z(x, y):
+    dx, dy = x - _A[:, 0], y - _A[:, 1]; u = (dx * _V1[:, 1] - _V1[:, 0] * dy) / _dn; w = (_V0[:, 0] * dy - dx * _V0[:, 1]) / _dn
+    m = _ok & (u >= -1e-6) & (w >= -1e-6) & (u + w <= 1 + 1e-6); return float((_A[m, 2] + u[m] * _V0[m, 2] + w[m] * _V1[m, 2]).max()) if m.any() else None
+
+
+def street_dist(x, y): d = np.hypot(_re[:, 0] - x, _re[:, 1] - y); k = int(d.argmin()); return float(d[k]), float(_re[k, 2])
+def near_street(x, y, r): return STREET_BOX[0] < x < STREET_BOX[1] and STREET_BOX[2] < y < STREET_BOX[3] and (road_z(x, y) is not None or street_dist(x, y)[0] < r)
+
+
+def draped(x, y, z):
+    """the blacktop's height at (x, y): z off the street, DRAPE over the drawn road on it, running up to that within RUNUP of its edge."""
+    r = road_z(x, y)
+    if r is not None: return r + DRAPE
+    d, ze = street_dist(x, y)
+    if d >= RUNUP: return z
+    k = 1 - d / RUNUP; k = k * k * (3 - 2 * k); return z + (ze + DRAPE - z) * k
+
+
+def fine(tri, n=2):
+    """a triangle cut n times at its edges' middles."""
+    if n == 0: return [tri]
+    a, b, c = tri; m = lambda p, q: ((p[0] + q[0]) / 2, (p[1] + q[1]) / 2); ab, bc, ca = m(a, b), m(b, c), m(c, a)
+    return [t for s in ((a, ab, ca), (ab, b, bc), (ca, bc, c), (ab, bc, ca)) for t in fine(s, n - 1)]
+
+
 S = SP.SITE; xs = [p[0] for p in S]; ys = [p[1] for p in S]; cells = {'lot': 0, 'grass': 0}; skipped = 0
 for i in range(int(math.floor(min(xs) / CELL)) - 1, int(math.ceil(max(xs) / CELL)) + 1):
     for j in range(int(math.floor(min(ys) / CELL)) - 1, int(math.ceil(max(ys) / CELL)) + 1):
         x0, y0 = i * CELL + OFF, j * CELL + OFF
         for kind, poly, lift, mat in (('grass', S, LIFT, GRASS), ('lot', SP.LOT, LOT_LIFT, LOT)):
             if kind == 'grass' and lot_whole(x0, y0): continue
-            vs = cell_piece(poly, x0, y0)
-            if vs is None: continue
-            if under_walls(vs): skipped += 1; continue
-            for half in halves(vs, x0, y0):                                    # (each half of the cell is one flat triangle of the grade)
+            whole = cell_piece(poly, x0, y0)
+            if whole is None: continue
+            if under_walls(whole): skipped += 1; continue
+            n = GR.fine_at(x0 + CELL / 2, y0 + CELL / 2) or 1; size = CELL / n
+            parts = [(cell_piece(poly, x0 + a * size, y0 + b * size, size), x0 + a * size, y0 + b * size) for a in range(n) for b in range(n)]
+            for half in [h_ for vs, xa, ya in parts if vs for h_ in halves(vs, xa, ya)]:      # (each half of a cell is one flat triangle of the grade)
                 m_ = LOT if kind == 'grass' and street_cell(x0, y0) else mat
                 for tri in triangles(half, poly):
+                    tri = [tuple(p) for p in tri]
+                    if any(near_street(x, y, RUNUP + CELL) for x, y in tri):
+                        c = [sum(p[k] for p in tri) / 3 for k in (0, 1)]
+                        if kind == 'grass' and road_z(*c) is not None: continue                        # (nothing under the blacktop on the road)
+                        for t in fine(tri): face(tkey(x0, y0), [(x, y, (draped(x, y, GR.grade_z(x, y) + lift) if kind == 'lot' else GR.grade_z(x, y) + lift)) for x, y in t], MI[m_.name], [(x / UVS, y / UVS) for x, y in t])
+                        continue
                     face(tkey(x0, y0), [(x, y, GR.grade_z(x, y) + lift) for x, y in tri], MI[m_.name], [(x / UVS, y / UVS) for x, y in tri])
             cells[kind] += 1
 

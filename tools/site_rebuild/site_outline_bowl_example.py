@@ -56,6 +56,8 @@ CURB_TEX = ('im_kerbs03', 'im_road_edge_002', 'im_roadmarkings')  # not the road
 #   gutter strip at its foot (0.6 m, nearly flat, textured like a curb; trim.py takes both out of the mouth), the paint
 TUCK = 0.06                                                 # the frontage laps this far over the curb's back / the planter's cut edge (1 cm proud: grade.py)
 MOUTH_BACK = 2.0                                            # the mouth: from this far behind the gutter's foot (over the whole curb)
+WALLS, WALL_OUT = [[(872.41, 414.03), (875.15, 411.93), (876.86, 410.56), (877.08, 410.83), (875.37, 412.21), (872.9, 414.09)]], 0.15   # old walls the outline ran
+#   down the middle of (the lay-by's end wall): whole, with this much round them, so no half of one is left (rig, 2026-11-30)
 SEED = (760.0, 635.0)                                       # the Bowl's front parking, north-east of the stage (the stage's pad is over Z_LOT)
 BOWL = (560.0, 905.0, 400.0, 720.0)                         # x0, x1, y0, y1: where the Bowl's own empty cells count as its seating
 HOLLOW = [(560.0, 470.0), (840.0, 470.0), (840.0, 420.0), (905.0, 420.0), (905.0, 538.0), (940.0, 545.0), (940.0, 700.0),
@@ -100,6 +102,8 @@ def outlines():
     core = L.intersection(cells_poly(paveable(Sx, lf, xs, ys, R, rs, x0, y0), xs, ys, st)).difference(box(*SPUR))
     F = front(R, rs, x0, y0); K = paved_mouth(); Sx = unary_union([Sx, F, K]); Sx = Polygon(Sx.exterior if Sx.geom_type == 'Polygon' else max(Sx.geoms, key=lambda g: g.area).exterior)
     Sx = with_orphans(Sx, road_cells(R, rs, x0, y0, Sx.bounds))           # (after the bank: the verge strips stay grass, the lot keeps its size)
+    Sx = unary_union([Sx] + [Polygon(w).buffer(WALL_OUT, join_style='mitre') for w in WALLS])
+    Sx = Polygon(Sx.exterior if Sx.geom_type == 'Polygon' else max(Sx.geoms, key=lambda g: g.area).exterior)
     reg = box(890.0, 470.0, 918.0, 490.0)                                # the hairline gaps along the kept curb at the south end
     road = unary_union([Polygon(q[:, :2]).buffer(1e-3) for q in road_top() if reg.contains(Point(*q[:, :2].mean(0)))] + [RE.paved()])
     cov = unary_union([Sx, road]); gap = cov.buffer(0.4).buffer(-0.4).difference(cov).intersection(reg)
@@ -167,7 +171,7 @@ def trimmed():
         if not tex.startswith(CURB_TEX[:2]): continue
         for t in P[I]:
             q = Polygon(t[:, :2])
-            if q.area > 1e-6 and Mo.contains(Point(*t[:, :2].mean(0))): out.append(q.buffer(1e-3))
+            if q.area > 1e-6 and (Mo.contains(Point(*t[:, :2].mean(0))) or math.dist(t[:, :2].mean(0), RE.CUT_S) <= RE.END_TRIM_R): out.append(q.buffer(1e-3))
     return unary_union(out)
 
 
@@ -228,7 +232,7 @@ def mouth():
     """Marlowe Dr's edge open to the road, from the drive's south flare to the round road end (Antonio 2026-11-29: "make this whole
     thing into a driveway"): a strip from MOUTH_BACK m behind the gutter's foot (asphalt_edge) to ROAD_LAP over it, traced per 0.25 m
     row; trim.py takes the curb out of it, the lot covers it."""
-    D = DRIVE; ys = np.arange(D['yc'] - D['width'] / 2 - D['flare'], RE.CURB_S[1] - 0.2, 0.25)
+    D = DRIVE; ys = np.arange(D['yc'] - D['width'] / 2 - D['flare'], RE.CUT_S[1] - 0.2, 0.25)
     side = [(asphalt_edge(y) + D['road_lap'], y) for y in ys]
     return Polygon(side + [(x - D['road_lap'] - MOUTH_BACK, y) for x, y in side[::-1]]).buffer(0)
 

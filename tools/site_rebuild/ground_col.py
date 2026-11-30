@@ -5,6 +5,7 @@ primitives with no ground under them). One static collision file, bb_site_col.yb
     bends into a bank)
     (grade.grade_z: flat at site_plan.PAD_Z under the club + apron, the lot's plane, the banks and the seating slope). Past the
     outline the grade is Rockstar's own ground, so the strip outside meets the collision left there without a step.
+    The outline's fine cells (grade.edge_lattice) are built of their own 1/k m triangles.
   * each triangle's material: site_plan.LOT_MATERIAL (the blacktop) when its centre is on the paved lot, else
     site_plan.VERGE_MATERIAL (the banks and the old seating slope), no procedural grass.
   * one BVH child per TILE m square (Sollumz refuses more than 32,767 triangles in one).
@@ -39,7 +40,7 @@ tiles, Z = {}, {}
 def z(i, j):
     if (i, j) not in Z: Z[(i, j)] = GR.grade_z(i * GRID + OFF, j * GRID + OFF)
     return Z[(i, j)]
-st = {'cells': 0, 'lot_tris': 0, 'verge_tris': 0}
+st = {'cells': 0, 'fine': 0, 'lot_tris': 0, 'verge_tris': 0}
 for i in range(i0, i1):
     for j in range(j0, j1):
         cx, cy = (i + .5) * GRID + OFF, (j + .5) * GRID + OFF
@@ -48,11 +49,14 @@ for i in range(i0, i1):
         key = (int(math.floor(cx / TILE)), int(math.floor(cy / TILE)))
         if key not in tiles: tiles[key] = bmesh.new()
         bm = tiles[key]; st['cells'] += 1
-        q = [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)]
-        V = [bm.verts.new(Vector((a * GRID + OFF, b * GRID + OFF, z(a, b)))) for a, b in q]
-        for tri in ((0, 1, 2), (0, 2, 3)):
-            f = bm.faces.new([V[k] for k in tri]); c = sum((V[k].co for k in tri), Vector()) / 3
-            lot = SP.on_lot(c.x, c.y); f.material_index = 0 if lot else 1; st['lot_tris' if lot else 'verge_tris'] += 1
+        n = GR.fine_at(cx, cy) or 1; st['fine'] += n > 1
+        for u in range(n):
+            for v in range(n):
+                q = [(i + a / n, j + b / n) for a, b in ((u, v), (u + 1, v), (u + 1, v + 1), (u, v + 1))]
+                V = [bm.verts.new(Vector((a * GRID + OFF, b * GRID + OFF, z(a, b)))) for a, b in q]
+                for tri in ((0, 1, 2), (0, 2, 3)):
+                    f = bm.faces.new([V[k] for k in tri]); c = sum((V[k].co for k in tri), Vector()) / 3
+                    lot = SP.on_lot(c.x, c.y); f.material_index = 0 if lot else 1; st['lot_tris' if lot else 'verge_tris'] += 1
 objs = []
 for (ti, tj), bm in sorted(tiles.items()):
     bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=1e-4)

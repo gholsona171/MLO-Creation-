@@ -53,7 +53,7 @@ def solid(poly, ztop, zlow):
 def road_end():
     """the asphalt from the cut to the curve, less the drawn road, one solid per half of the arm's mirrored mapping."""
     P, s = RE.face(); zf = np.array([RE.surface(*p) for p in P])
-    area = RE.paved().difference(RE.road_poly()).buffer(0)
+    area = RE.paved().difference(RE.road_poly()).buffer(-.001).buffer(.001)
     halves = split(area, LineString(RE.mirror_line())) if area.geom_type == 'Polygon' else area
     (cs, cn), _, _ = RE.asphalt_uv(); parts, a_area = [], 0.0
     for h in getattr(halves, 'geoms', [halves]):
@@ -101,6 +101,13 @@ def main():
         out[name] = {'pos': pos, 'parts': [dict(p, verts=[[x - pos[0], y - pos[1], z - pos[2]] for x, y, z in p['verts']]) for p in parts]}
         pieces[name] = parts; rep[name] = dict(r, parts=len(parts), faces=sum(len(p['faces']) for p in parts))
     json.dump(out, open(OUT / 'roadworks.json', 'w'))
+    # the drawn street the lot's blacktop lies on (ground.py drapes it there: Blender has no shapely): its triangles, its edge with heights
+    RE.drawn(0, 0, lane=True); np.save(OUT / 'street_tris.npy', RE._R['lane']); b = RE.lane_poly().boundary; edge = []
+    for g in getattr(b, 'geoms', [b]):
+        for d in np.arange(0, g.length, .1):
+            q = g.interpolate(d); z = [h for h in (RE.drawn(q.x + .02 * math.cos(a), q.y + .02 * math.sin(a), lane=True) for a in np.arange(0, 2 * math.pi, math.pi / 4)) if h is not None]
+            if z: edge.append((q.x, q.y, z[0]))
+    np.save(OUT / 'street_edge.npy', np.array(edge)); rep['street_edge'] = len(edge)
     picture(pieces)
     print('ROADWORKS_PASS', json.dumps(rep))
 

@@ -1709,3 +1709,26 @@ Antonio found all of these by walking it once. Each had a gate that could have f
   right (campath_cut.py crops them; `CLEAN=0` keeps the full frame), and the ped handed back showed at the end (black is held, the tail dropped).
 - **A fill rule that skips what doesn't fit can skip everything.** A 0.5 m cash shelf (stacks 0.52+) and a 6-level wine wall (gap 0.36, bottles 0.39)
   shipped bare. `furn_kit.SHELF` now refuses a shelf with fewer pieces than levels. Watch the fly-through frames for empty furniture before zipping.
+
+### Bowl site, the finish (Block Boyz, Nov 30 2026)
+- **An edge step can come from the lattice, not the land.** The gate's last five steps at the outline were our own 1 m nodes: point samples on rock
+  ledges, and a street hold kept level 1.5 m out over a falling road. Fix: `grade.edge_lattice` (`tools/site_rebuild/grade_bowl_example.py`): where
+  the lattice parts from Rockstar's ground at the outline by more than 0.15 m, the cell and the 8 round it are cut into 0.25 m cells that stand on
+  Rockstar's own height at the outline and run into the lattice 0.75 m in; grade, collision and drawn ground read the same cells. Simulate the gate
+  from the height fields first (it named the same six cells as the real gate), sample phase shifted (0, 0.1, 0.25, 0.4): a 0.5 m walk along the outline
+  misses things.
+- **A wall's top is not ground.** "Lowest up-facing hit" on a removed building's thin wall is its top: the finer edge drew it as a grass fin 0.9 m
+  high, with every check green; only the picture showed it. `ground_scan.thin_out` (grey opening, 3 x 0.25 m) + `OUTLINE_WALL` in the gate (a thin
+  wall half in, half out of the outline; proven on the old outline). Take the whole wall into the site. **Shoot every spot a ground fix touched.**
+- **Snapshot the build for its queued rig turn** (copy the resource when BUILD_EXIT appears, deploy from the copy): the next build may start
+  before the turn comes, and the tested files are then exactly the zipped ones (`diff -rq` deployed / snapshot / zip).
+- **The buyer README goes stale silently when a map moves.** Ours still described the first site after the move. Re-read README, area text and
+  the conflict checker's area whenever the site changes; compute the area from the outline.
+- **Furniture checks in game:** GetClosestObjectOfType misses many fixed MLO props that are plainly drawn: judge by picture. A STOP walk at something
+  thin (a 1.4 m rope) arrives because the ped steers round it: log the distance off the line (`life_rig.py` `r`).
+  `TaskGoStraightToCoord`'s timeout warps the ped to the goal: read before it or make it long.
+- **Roll-ups as map doors (flags 1572864, attribute 5) opened by themselves** for a truck from 14 m out on all 7 doors, 21 of 22 runs clean; a car test needs
+  `SetVehicleForwardSpeed` each frame (a keys script leaves the engine off: TaskVehicleDriveToCoord never moves).
+- **The game shows about twice what the Cycles drawing showed** for dark matt walls: start at half the drawing's albedo for near-black clubs.
+- **After a curb is trimmed, the round end follows the carriageway's own edge** (from the gone curb's foot the edge jogged in), and blacktop on a street is
+  DRAPED on the drawn road (2 cm) with fine triangles: on the 1 m lattice its edge came and went.

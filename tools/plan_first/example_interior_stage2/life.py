@@ -73,7 +73,7 @@ def truss(room, x0, y0, x1, y1, z, rods, sec=.3):
 
 def head(room, x, y, z, rgb, e=1.6, fo=9.0):
     """a club light under a truss: bracket, can, a lit lens and the real light 10 cm under it."""
-    t = At(room, x, y, 0, z - floor(room)); t.box(-.10, .10, -.02, .02, -.22, -.16, 'charcoal').box(-.10, -.08, -.02, .02, -.42, -.18, 'charcoal').box(.08, .10, -.02, .02, -.42, -.18, 'charcoal')
+    t = At(room, x, y, 0, z - floor(room)); t.box(-.10, .10, -.02, .02, -.22, -.16, 'charcoal').box(-.10, -.08, -.02, .02, -.42, -.22, 'charcoal').box(.08, .10, -.02, .02, -.42, -.22, 'charcoal')
     t.drum(.078, -.56, -.28, 'charcoal', n=16).drum(.065, -.585, -.555, {VIOLET: 'glowV', BLUE: 'glowB', PINK: 'glowP'}[rgb], n=16).light(0, 0, -.70, e, fo, rgb)
 
 
@@ -98,11 +98,11 @@ def stage():
 
 def dancefloor():
     s = At('hall', 56.4, 15.4); nx, ny = 14, 10; q = .6
-    s.box(-4.28, 4.28, -3.08, 3.08, 0, .022, 'charcoal', True)
+    s.box(-4.28, 4.28, -3.08, 3.08, 0, .03, 'charcoal').box(-4.28, 4.28, -3.08, 3.08, 0, .045, None, True)
     for i in range(nx):
         for j in range(ny):
-            u, v = -4.2 + i * q, -3.0 + j * q; k = ('glowV', 'glowB', 'glowP', 'glowD')[(i * 3 + j * 5 + (i * j) % 3) % 4]
-            SOLIDS.append(dict(room='hall', mat=k, col=False, verts=[s.p(a, b, .034) for a, b in ((u + .015, v + .015), (u + q - .015, v + .015), (u + q - .015, v + q - .015), (u + .015, v + q - .015))], faces=[(0, 1, 2, 3)]))
+            u, v = -4.2 + i * q, -3.0 + j * q; k = ('tileV', 'tileB', 'tileP', 'tileD')[(i * 3 + j * 5 + (i * j) % 3) % 4]
+            SOLIDS.append(dict(room='hall', mat=k, col=False, verts=[s.p(a, b, .045) for a, b in ((u + .015, v + .015), (u + q - .015, v + .015), (u + q - .015, v + q - .015), (u + .015, v + q - .015))], faces=[(0, 1, 2, 3)]))
     for u, v, c in ((-2.6, -1.6, VIOLET), (0, -1.6, BLUE), (2.6, -1.6, PINK), (-2.6, 1.6, PINK), (0, 1.6, VIOLET), (2.6, 1.6, BLUE)): s.light(u, v, .35, .5, 3.2, c)
     s.piece('dancefloor', 'flat')
 
@@ -110,7 +110,7 @@ def dancefloor():
 def trusses():
     x0, x1, y0, y1, z = 52.2, 60.6, 12.2, 18.7, 5.3
     for a in ((x0, y0, x1, y0), (x0, y1, x1, y1)): truss('hall', *a, z, (.8, 7.6))
-    for a in ((x0, y0 + .17, x0, y1 - .17), (x1, y0 + .17, x1, y1 - .17)): truss('hall', *a, z, (3.08,))
+    for a in ((x0, y0 + .17, x0, y1 - .17), (x1, y0 + .17, x1, y1 - .17)): truss('hall', *a, z, (2.78,))
     cs = (VIOLET, PINK, BLUE)
     for i, x in enumerate((53.4, 55.4, 57.4, 59.4)): head('hall', x, y0, z - .14, cs[i % 3]); head('hall', x, y1, z - .14, cs[(i + 1) % 3])
     for i, y in enumerate((14.0, 16.9)): head('hall', x0, y, z - .14, cs[i]); head('hall', x1, y, z - .14, cs[i + 1])
@@ -143,7 +143,7 @@ def high(room, x, y, stools=(0, 180), dress=True):
 
 
 def podium(x, y):
-    s = At('hall', x, y); s.drum(.62, 0, .64, 'charcoal', True).drum(.60, .64, .70, 'nero', True).drum(.628, .56, .60, 'glowV').drum(.628, .04, .08, 'glowV')
+    s = At('hall', x, y); s.drum(.62, 0, .64, 'charcoal', True).drum(.60, .64, .70, 'nero', True).drum(.64, .56, .60, 'glowV').drum(.64, .04, .08, 'glowV')
     for a in (0, 120, 240): u, v = rot(.8, 0, a); s.light(u, v, .5, .3, 2.2, VIOLET)
     s.piece('podium'); prop('hall', 'prop_strip_pole_01', x, y, 0, .70, 'on')
 
@@ -153,8 +153,8 @@ def photowall(room, side, at, t, w, h=2.4):
     f = {'N': At(room, t, at - .004, 0), 'S': At(room, t, at + .004, 180), 'E': At(room, at - .004, t, 270), 'W': At(room, at + .004, t, 90)}[side]
     f.box(-w / 2, w / 2, -.06, 0, .1, .1 + h, 'charcoal').pic(-w / 2 + .03, w / 2 - .03, -.075, .13, .07 + h, 'photowall', False)
     for u in (-w / 4, w / 4):
-        f.box(u - .3, u + .3, -.42, -.36, h + .16, h + .2, 'charcoal').box(u - .28, u + .28, -.41, -.37, h + .13, h + .155, 'lamp').box(u - .01, u + .01, -.38, -.04, h + .165, h + .185, 'steel').light(u, -.39, h + .02, .5, 3.0, WARM)
-    f.box(-w / 2, w / 2, -.062, -.06, .04, .07, 'glowV').piece('photowall', 'wall')
+        f.box(u - .3, u + .3, -.42, -.36, h + .16, h + .2, 'charcoal').box(u - .28, u + .28, -.41, -.37, h + .13, h + .155, 'lamp').box(u - .01, u + .01, -.36, -.06, h + .165, h + .185, 'steel').light(u, -.39, h + .02, .5, 3.0, WARM)
+    f.box(-w / 2, w / 2, -.08, -.04, .04, .07, 'glowV').piece('photowall', 'wall')
 
 
 def bottles(room, side, at, t, w, levels=4):
@@ -179,7 +179,7 @@ def hall():
     podium(28.6, 9.0); podium(39.6, 9.2)
     for b in [b[0] for b in C.BAYS[1:]]: prop('hall', 'ba_prop_battle_club_speaker_large', b, 28.95, 0)
     photowall('hall', 'W', P.ZONE_X + P.EX + P.LN, 8.75, 3.2)
-    c = At('hall', 18.65, 8.75); c.box(-1.1, 1.1, -1.5, 1.5, 0, .012, 'carpet').piece('carpet', 'flat')
+    c = At('hall', 18.65, 8.75); c.box(-1.1, 1.1, -1.5, 1.5, 0, .02, 'carpet').piece('carpet', 'flat')
     for y in (7.05, 10.45): prop('hall', 'vw_prop_vw_barrier_rope_01a', 18.9, y, 0)
     kinds = ('prop_bottle_cognac', 'ba_prop_battle_whiskey_bottle_s', 'prop_bottle_macbeth', 'ba_prop_battle_champ_closed', 'prop_bottle_brandy', 'ba_prop_battle_champ_closed_02')
     for lv, z in enumerate((1.53, 1.98)):                            # the back bar's two shelves (fit.BACKBAR)
@@ -204,7 +204,7 @@ def club():
     for x, m in ((8.2, 'ch_prop_arcade_degenatron_01a'), (9.15, 'ch_prop_arcade_street_01b'), (10.1, 'ch_prop_arcade_invade_01a')): back('poolroom', m, 'N', yN, x)
     tv('poolroom', 'N', yN, 12.3, 1.45); sign('poolroom', 'N', yN, 9.15, 2.1, 1.05, 2.15, 'arched')
     # lobby
-    s = At('lobby', 5.0, 12.6, 180); s.box(-1.5, 1.5, -.4, .4, 0, 1.02, 'charcoal', True).box(-1.55, 1.55, -.45, .45, 1.02, 1.08, 'nero', True).box(-1.45, 1.45, -.412, -.40, .95, .98, 'glowV').box(-1.45, 1.45, -.412, -.40, .05, .08, 'glowV').pic(-.45, .45, -.415, .20, .85, 'mono', True)
+    s = At('lobby', 5.0, 12.6, 180); s.box(-1.5, 1.5, -.4, .4, 0, 1.02, 'charcoal', True).box(-1.55, 1.55, -.45, .45, 1.02, 1.08, 'nero', True).box(-1.45, 1.45, -.42, -.40, .95, .98, 'glowV').box(-1.45, 1.45, -.42, -.40, .05, .08, 'glowV').pic(-.45, .45, -.42, .20, .85, 'mono', True)
     s.light(0, -.7, .6, .35, 2.6, VIOLET).piece('reception'); on('lobby', 'vw_prop_casino_phone_01a', 5.9, 12.5, 1.08, 0); on('lobby', 'h4_prop_h4_cash_stack_01a', 4.1, 12.5, 1.08, 0)
     prop('lobby', 'ex_prop_offchair_exec_03', 5.0, 11.6, 180)
     photowall('lobby', 'N', yS, 6.2, 3.4); back('lobby', 'sf_prop_sf_sofa_chefield_01a', 'N', yS, 9.9); prop('lobby', 'ch_prop_ch_planter_01', 15.9, 17.3)
@@ -225,14 +225,14 @@ def club():
     sign('presoffice', 'S', yr, 10.4, 1.8, .9, 1.5, 'arched'); tv('presoffice', 'S', yr, 14.9, 1.25, 'ledwall', 2.4); bottles('presoffice', 'W', xe, 24.0, 2.0)
     prop('presoffice', 'ch_prop_ch_planter_01', 9.2, 18.9)
     # studio
-    s = At('office', 4.6, 23.6); s.box(-1.5, 1.5, -.5, .5, .70, .78, 'oak', True).box(-1.5, -1.42, -.45, .45, 0, .70, 'charcoal', True).box(1.42, 1.5, -.45, .45, 0, .70, 'charcoal', True).box(-1.42, 1.42, -.45, -.40, .1, .70, 'charcoal', True).box(-1.3, 1.3, -.506, -.5, .72, .75, 'glowV').piece('studio desk')
+    s = At('office', 4.6, 23.6); s.box(-1.5, 1.5, -.5, .5, .70, .78, 'oak', True).box(-1.5, -1.42, -.45, .45, 0, .70, 'charcoal', True).box(1.42, 1.5, -.45, .45, 0, .70, 'charcoal', True).box(-1.42, 1.42, -.45, -.40, .1, .70, 'charcoal', True).box(-1.3, 1.3, -.52, -.49, .72, .75, 'glowV').piece('studio desk')
     on('office', 'sf_prop_sf_s_mixer_02a', 4.17, 23.68, .78, 0); on('office', 'sf_prop_sf_s_mixer_02a', 5.03, 23.68, .78, 0); on('office', 'ba_prop_battle_club_speaker_small', 3.4, 23.35, .78, 180); on('office', 'ba_prop_battle_club_speaker_small', 5.8, 23.35, .78, 180)
     prop('office', 'ex_prop_offchair_exec_03', 4.6, 24.75, 0); prop('office', 'sf_prop_sf_headphones_dj', 5.3, 23.5, 0, .79, 'on')
     b = At('office', 7.505, 22.1, 270); w, dd, zt = 1.15, .88, 2.3                    # the vocal booth: glass on a steel frame, an open doorway in front
     for u, v in ((-w, -dd), (w, -dd), (-w, dd), (w, dd), (-.45, -dd), (.45, -dd)): b.box(u - .03, u + .03, v - .03, v + .03, 0, zt, 'charcoal', True)
     for a in ((-w, w, -dd - .03, -dd + .03), (-w, w, dd - .03, dd + .03)): b.box(a[0], a[1], a[2], a[3], zt, zt + .06, 'charcoal')
     for u in (-w, w): b.box(u - .03, u + .03, -dd + .03, dd - .03, zt, zt + .06, 'charcoal'); b.pane(u, -dd + .03, u, dd - .03, .05, zt)
-    b.pane(-w + .03, -dd, -.48, -dd, .05, zt).pane(.48, -dd, w - .03, -dd, .05, zt).box(-w, w, dd + .031, dd + .045, .0, zt, 'foam').light(0, 0, zt - .25, .35, 3.0, WARM).box(-.12, .12, -.12, .12, zt - .02, zt + .06, 'charcoal').box(-.09, .09, -.09, .09, zt - .035, zt - .015, 'lamp').box(-w + .03, w - .03, -.02, .02, zt + .0, zt + .05, 'charcoal').piece('vocal booth')
+    b.pane(-w + .03, -dd, -.48, -dd, .05, zt).pane(.48, -dd, w - .03, -dd, .05, zt).box(-w, w, dd + .031, dd + .045, .0, zt, 'foam').light(0, 0, zt - .25, .35, 3.0, WARM).box(-.12, .12, -.12, .12, zt - .02, zt + .06, 'charcoal').box(-.09, .09, -.09, .09, zt - .035, zt - .015, 'lamp').box(-w + .03, -.12, -.02, .02, zt, zt + .05, 'charcoal').box(.12, w - .03, -.02, .02, zt, zt + .05, 'charcoal').piece('vocal booth')
     prop('office', 'h4_prop_h4_mic_dj_01a', 7.75, 22.1, 270, 0, 'in'); q = b.p(0, -dd - .05, 0); prop('office', 'sf_prop_sf_lightbox_rec_on_01a', q[0] - .035, q[1], 270, zt + .06, 'wall'); prop('office', 'sf_prop_sf_lightbox_rec_01a', q[0] + .02, q[1], 270, zt + .05, 'wall')
     back('office', 'sf_prop_sf_sofa_chefield_01a', 'S', yr, 6.2); prop('office', 'sf_prop_sf_guitars_rack_01a', 7.9, 25.4, 270); prop('office', 'sf_prop_sf_amp_01a', 7.95, 24.3, 270); prop('office', 'sf_prop_sf_flightcase_01b', 2.4, 20.6, 90)
     for y in (24.2, 24.8, 25.4): back('office', 'sf_prop_sf_lp_plaque_01a', 'E', xw, y, 1.55, 'wall')
@@ -245,10 +245,10 @@ def stalls(room, side, at, y0, n, w=1.12, d=1.55):
     f = At(room, at, y0, 270 if side == 'E' else 90); sg = 1 if side == 'E' else -1                 # local +v into the wall; u along it
     us = [(-sg * w * i) for i in range(n + 1)]
     f = At(room, at, y0, 270 if side == 'E' else 90)
-    for i in range(n + 1): u = us[i]; f.box(u - .015, u + .015, -d, -.004, .12, 2.05, 'stall', True).box(u - .02, u + .02, -d - .004, -d + .04, 0, 2.08, 'steel')
+    for i in range(n + 1): u = us[i]; f.box(u - .015, u + .015, -d + .05, -.004, .12, 2.05, 'stall', True).box(u - .03, u + .03, -d - .03, -d + .05, 0, 2.08, 'steel')
     for i in range(n):
         a, b = sorted((us[i], us[i + 1])); c = (a + b) / 2; q = f.p(c, 0, 0); back(room, 'prop_toilet_01', side, at, q[1], 0, 'in')
-        f.box(a + .015, a + .22, -d - .012, -d + .012, .12, 2.05, 'stall', True).box(b - .10, b - .015, -d - .012, -d + .012, .12, 2.05, 'stall', True)
+        f.box(a + .03, a + .22, -d - .012, -d + .012, .12, 2.05, 'stall', True).box(b - .10, b - .03, -d - .012, -d + .012, .12, 2.05, 'stall', True)
         h = At(room, *f.p(a + .22, -d, 0)[:2], f.h - 70); h.box(0, .76, -.012, .012, .12, 2.05, 'stall')
     f.piece('stalls')
 
@@ -270,7 +270,7 @@ def wc(yr, xw, xe, xz):
 
 def sign(room, side, at, t, w, h, z, tex):
     f = {'N': At(room, t, at - .004, 0), 'S': At(room, t, at + .004, 180)}[side]
-    f.box(-w / 2 - .06, w / 2 + .06, -.035, 0, z - .06, z + h + .06, 'charcoal').pic(-w / 2, w / 2, -.05, z, z + h, tex, True).box(-w / 2 - .06, w / 2 + .06, -.036, -.035, z - .05, z - .02, 'glowV').light(0, -.6, z + h / 2, .35, 2.6, VIOLET)
+    f.box(-w / 2 - .06, w / 2 + .06, -.035, 0, z - .06, z + h + .06, 'charcoal').pic(-w / 2, w / 2, -.05, z, z + h, tex, True).box(-w / 2 - .06, w / 2 + .06, -.055, -.035, z - .05, z - .02, 'glowV').light(0, -.6, z + h / 2, .35, 2.6, VIOLET)
 
 
 def tv(room, side, at, t, z, tex='ledwall', w=2.2):
@@ -285,14 +285,14 @@ def lounge(room, x, y, h, gap=1.45, m='sf_prop_sf_sofa_chefield_01a', dress=0):
         u, v = rot(0, gap, h + k); prop(room, m, x + u, y + v, h + k)
     t = prop(room, 'sf_int1_coff_tab002', x, y, h); z = t['top'] - t['bot']; LIGHTS.append((room, x, y, t['top'] + .25, .22, 2.4, TEAL))
     on(room, ('ba_prop_club_champset', 'ba_prop_battle_ice_bucket', 'prop_bottle_cognac')[dress], x, y, z, h)
-    At(room, x, y, h).box(-1.7, 1.7, -2.1, 2.1, 0, .012, 'carpet').piece('carpet', 'flat')
+    At(room, x, y, h).box(-1.7, 1.7, -2.1, 2.1, 0, .02, 'carpet').piece('carpet', 'flat')
 
 
 def strip(room, side, at, a, b, z, every=2.4):
     """a violet LED line along a straight wall, its real lights just off it."""
     if side in 'NS': f = At(room, (a + b) / 2, at - (.004 if side == 'N' else -.004), 0 if side == 'N' else 180)
     else: f = At(room, at - (.004 if side == 'E' else -.004), (a + b) / 2, 270 if side == 'E' else 90)
-    L = b - a; f.box(-L / 2, L / 2, -.05, 0, z - .03, z + .05, 'charcoal').box(-L / 2 + .02, L / 2 - .02, -.062, -.05, z - .01, z + .03, 'glowV'); n = max(1, round(L / every))
+    L = b - a; f.box(-L / 2, L / 2, -.05, 0, z - .03, z + .05, 'charcoal').box(-L / 2 + .02, L / 2 - .02, -.068, -.05, z - .01, z + .03, 'glowV'); n = max(1, round(L / every))
     for i in range(n): f.light(-L / 2 + L * (i + .5) / n, -.25, z, .28, 3.2, VIOLET)
 
 
@@ -306,7 +306,7 @@ def foam(room, at, a, b, z0, z1, q=.5):
 def more():
     yN, yS = 8.0 - P.PT / 2, 18.0 - P.PT / 2; yl, yr = 8.0 + P.PT / 2, 18.0 + P.PT / 2; xw, xe, xz = 8.5 - P.PT / 2, 8.5 + P.PT / 2, P.ZONE_X - P.LN; zc = P.FF - P.SLAB - .17
     xh = P.ZONE_X + P.EX + P.LN
-    strip('hall', 'W', xh, 4.2, 28.4, P.FF - P.SLAB - .12); strip('mezz', 'W', xh, 4.2, 28.4, 2.95)
+    strip('hall', 'W', xh, 4.2, 28.4, P.FF - P.SLAB - .12); strip('mezz', 'W', xh, 4.2, 14.4, 2.95); strip('mezz', 'W', xh, 17.6, 28.4, 2.95)
     booth('hall', 61.0, 7.4, 225, 2); high('hall', 55.5, 9.6, (0, 90, 225)); high('hall', 50.6, 6.6, (45, 225))
     # lobby
     lounge('lobby', 10.6, 13.4, 0); strip('lobby', 'N', yS, 2.0, 16.9, zc); sign('lobby', 'N', yS, 9.9, 1.1, 1.1, 1.35, 'mono'); prop('lobby', 'ch_prop_ch_planter_01', 2.6, 16.4)
@@ -316,14 +316,14 @@ def more():
     # landing
     strip('landing', 'N', yS, 2.0, 16.9, zc); lounge('landing', 10.4, 13.2, 0, dress=1); sign('landing', 'N', yS, 7.2, 1.9, .95, 1.55, 'arched'); back('landing', 'ch_prop_arcade_degenatron_01a', 'N', yS, 15.1); high('landing', 4.4, 11.6, (0, 180)); prop('landing', 'ch_prop_ch_planter_01', 2.5, 17.0)
     # meeting
-    strip('meeting', 'N', yN, 2.4, 16.9, zc); tv('meeting', 'N', yN, 13.9, 1.2, 'ledwall', 2.4); back('meeting', 'sf_prop_sf_sofa_chefield_01a', 'E', xz, 5.2); At('meeting', 9.6, 2.6).box(-2.6, 2.6, -1.6, 2.0, 0, .012, 'carpet').piece('carpet', 'flat')
+    strip('meeting', 'N', yN, 2.4, 16.9, zc); tv('meeting', 'N', yN, 13.9, 1.2, 'ledwall', 2.4); back('meeting', 'sf_prop_sf_sofa_chefield_01a', 'E', xz, 5.2); At('meeting', 9.6, 2.6).box(-2.6, 2.6, -1.6, 2.0, 0, .02, 'carpet').piece('carpet', 'flat')
     prop('meeting', 'ch_prop_ch_planter_01', 2.9, 6.6); back('meeting', 'h4_prop_h4_safe_01a', 'N', yN, 6.1)
     # president
     strip('presoffice', 'S', yr, 8.6, 16.9, zc); strip('presoffice', 'E', xz, 18.2, 26.6, zc); prop('presoffice', 'sf_int1_coff_tab002', 15.1, 21.4); LIGHTS.append(('presoffice', 15.1, 21.4, P.FF + .76, .22, 2.4, TEAL)); on('presoffice', 'ba_prop_club_champset', 15.1, 21.4, .5)
     for y in (20.8, 21.4, 22.0): back('presoffice', 'sf_prop_sf_lp_plaque_01a', 'E', xz, y, 1.5, 'wall')
     prop('presoffice', 'ch_prop_ch_planter_01', 16.4, 18.7); prop('presoffice', 'ch_prop_ch_planter_01', 9.4, 27.0)
     # studio
-    strip('office', 'E', xw, 18.2, 27.2, zc); foam('office', xw, 18.3, 20.8, .6, 2.6); At('office', 4.6, 25.0).box(-1.6, 1.6, -.8, .8, 0, .012, 'carpet').piece('carpet', 'flat'); prop('office', 'sf_prop_sf_drum_kit_01a', 4.9, 21.1, 180); prop('office', 'ch_prop_ch_planter_01', 2.6, 18.9)
+    strip('office', 'E', xw, 18.2, 27.2, zc); foam('office', xw, 18.3, 20.8, .6, 2.6); At('office', 4.6, 25.0).box(-1.6, 1.6, -.8, .8, 0, .02, 'carpet').piece('carpet', 'flat'); prop('office', 'sf_prop_sf_drum_kit_01a', 4.9, 21.1, 180); prop('office', 'ch_prop_ch_planter_01', 2.6, 18.9)
     # washrooms
     strip('mens', 'E', xw, 18.2, 27.4, zc); strip('womens', 'W', xe, 18.2, 27.6, zc); strip('womens', 'E', xz, 18.2, 27.2, zc)
     for x, y in ((13.2, 23.6), (12.1, 24.6)): prop('womens', 'apa_mp_h_stn_foot_stool_01', x, y)
