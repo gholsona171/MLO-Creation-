@@ -1727,7 +1727,7 @@ Antonio found all of these by walking it once. Each had a gate that could have f
 - **Furniture checks in game:** GetClosestObjectOfType misses many fixed MLO props that are plainly drawn: judge by picture. A STOP walk at something
   thin (a 1.4 m rope) arrives because the ped steers round it: log the distance off the line (`life_rig.py` `r`).
   `TaskGoStraightToCoord`'s timeout warps the ped to the goal: read before it or make it long.
-- **Roll-ups as map doors (flags 1572864, attribute 5) opened by themselves** for a truck from 14 m out on all 7 doors, 21 of 22 runs clean; a car test needs
+- **Roll-ups as map doors (flags 1572864, attribute 5) opened by themselves** for a truck from 14 m out on all 7 doors, one truck stopped once (cause not found), every repeat clean; a car test needs
   `SetVehicleForwardSpeed` each frame (a keys script leaves the engine off: TaskVehicleDriveToCoord never moves).
 - **The game shows about twice what the Cycles drawing showed** for dark matt walls: start at half the drawing's albedo for near-black clubs.
 - **After a curb is trimmed, the round end follows the carriageway's own edge** (from the gone curb's foot the edge jogged in), and blacktop on a street is
