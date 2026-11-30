@@ -1567,3 +1567,14 @@ about 9,100 m2. Tool: `tools/survey/lot_fit/fit_concepts_example.py` (reads `sit
 - **Glowing line along the foot of the walls at night:** the interior drawable's floor ran 2 - 4 cm past the outside wall face, level with the
   plinth. A building can stand half a degree off its axes: split the floor on the real wall planes and give the outer strip to the exterior.
 - `prop_extract.ps1`: named props as .ydr plus their shaders, textures, LODs.
+
+### Same shop, after the first look in game (Nov 29 2026)
+- **Interior / exterior split by the REAL wall faces.** Corner posts, door jambs and floor past the wall's outer face belong to the
+  exterior drawable; split everything that crosses the face there. A strip that is black by day and pale by night is interior-lit
+  geometry outside. The floor itself runs on under the wall to that face: ending it exactly at the wall's foot leaves a 1 mm line of light.
+- **Replacing a window with a door:** the window's inside trim stands proud of the wall, so the hole's box misses it. Delete it by material.
+- **Cleanup by a face's centre leaves wedges:** test every vertex of a long slab piece, not its centre.
+- **After moving faces between the two drawables, compare triangle sets and total area before and after:** the sum must hold.
+- **Rig queue** (`tools/rig_queue/`): chats share one test rig through `rig_lock.sh run NAME "WHAT" -- bash test.sh`; the turn ends itself.
+  From Python on Windows a bare `bash` can be WSL's: call Git Bash by path. Cleanup must put a player that a photo camera parked 30 m up
+  on the ground before unfreezing: it fell and died, and the next pictures were all the death screen.
