@@ -6,11 +6,24 @@
 -- _G.__cphits. _G.__cprun = 'run' | 'done'.
 local D, O = _G.__cp, _G.__cpopt or {}
 local PROBE = O.probe
--- doors opened on camera: O.opens = { {model, kind = 'swing' | 'slide', amount (deg / m along the leaf's own x), near (m)} }. The
--- leaf is moved by hand (frozen, eased over 1.4 s) as the camera comes within `near`: the door system can't move a door another
--- script (a door lock) already owns. Put back on teardown.
+-- doors opened on camera: O.opens = { {model, at = {x, y}?, kind = 'swing' | 'slide' | 'roll', amount (deg / m along the leaf's own x),
+-- near (m)} }. `at` names one leaf (within 1 m); without it every leaf of the model opens. A swing leaf with `at` picks its own side:
+-- it swings away from the camera. Swing and slide leaves are moved by hand (frozen, eased over 1.4 s) as the camera comes within
+-- `near`: the door system can't move a door another script (a door lock) already owns. A roll-up has no hand pose, so it goes through
+-- the door system (no other script may own it). All put back on teardown.
 local OPENS = {}
-for _, d in ipairs(O.opens or {}) do OPENS[joaat(d.model)] = d end
+for _, d in ipairs(O.opens or {}) do local k = joaat(d.model); OPENS[k] = OPENS[k] or {}; table.insert(OPENS[k], d) end
+local function which(o)
+  local c = GetEntityCoords(o)
+  for _, d in ipairs(OPENS[GetEntityModel(o)] or {}) do
+    if not d.at or ((c.x - d.at[1]) ^ 2 + (c.y - d.at[2]) ^ 2) < 1.0 then return d end
+  end
+end
+local function side(o, p)                                             -- +1 / -1: the turn that takes the leaf's free end away from the camera
+  local lo, hi = GetModelDimensions(GetEntityModel(o)); local c, h = GetEntityCoords(o), math.rad(GetEntityHeading(o))
+  local f = math.abs(hi.x) > math.abs(lo.x) and 1.0 or -1.0
+  return ((c.x - p.x) * -math.sin(h) + (c.y - p.y) * math.cos(h)) * f > 0 and 1.0 or -1.0
+end
 _G.__cprun = 'run'; _G.__cphits = {}
 local function cr(A, f)
   local n = #A; if n == 1 then return A[1] end
@@ -23,31 +36,40 @@ local function quiet(on)
   LocalPlayer.state:set('syncWeather', not on, false)
   TriggerEvent(on and 'qb-weathersync:client:DisableSync' or 'qb-weathersync:client:EnableSync')
   TriggerEvent('dd_hud:client:setVisible', not on)
+  pcall(function() exports.c9_hud:SetVisible(not on) end)              -- (the rig server's own HUD)
   DisplayRadar(not on); DisplayHud(not on)
+  TriggerEvent('chat:clear')                                             -- (a "... joined the server" line stays on screen otherwise)
 end
 local opened = {}                                                     -- entity -> {d, pos0, head0, t0}
 local function open_doors(p)
   local now = GetGameTimer()
   for _, o in ipairs(GetGamePool('CObject')) do
-    local d = OPENS[GetEntityModel(o)]
-    if d and not opened[o] and #(GetEntityCoords(o) - p) < (d.near or 8.0) then
-      FreezeEntityPosition(o, true)
-      opened[o] = { d = d, pos0 = GetEntityCoords(o), head0 = GetEntityHeading(o), t0 = now }
+    local d = not opened[o] and which(o)
+    if d and #(GetEntityCoords(o) - p) < (d.near or 8.0) then
+      local c = GetEntityCoords(o)
+      opened[o] = { d = d, pos0 = c, head0 = GetEntityHeading(o), t0 = now, sign = d.at and d.kind == 'swing' and side(o, p) or 1.0 }
+      if d.kind == 'roll' then
+        local k = joaat(('campath_%d_%d'):format(math.floor(c.x * 10), math.floor(c.y * 10))); opened[o].key = k
+        if not IsDoorRegisteredWithSystem(k) then AddDoorToSystem(k, GetEntityModel(o), c.x, c.y, c.z, false, false, false) end
+      else FreezeEntityPosition(o, true) end
     end
   end
   for o, s in pairs(opened) do
     if DoesEntityExist(o) then
       local u = math.min(1.0, (now - s.t0) / 1400.0); u = u * u * (3 - 2 * u)
-      if s.d.kind == 'slide' then
+      if s.d.kind == 'roll' then
+        DoorSystemSetDoorState(s.key, 0, false, true); DoorSystemSetOpenRatio(s.key, s.d.amount * u, false, true)
+      elseif s.d.kind == 'slide' then
         local h = math.rad(s.head0); local a = s.d.amount * u
         SetEntityCoordsNoOffset(o, s.pos0.x + math.cos(h) * a, s.pos0.y + math.sin(h) * a, s.pos0.z, false, false, false)
-      else SetEntityHeading(o, s.head0 + s.d.amount * u) end
+      else SetEntityHeading(o, s.head0 + s.d.amount * s.sign * u) end
     end
   end
 end
 local function close_doors()
   for o, s in pairs(opened) do
-    if DoesEntityExist(o) then
+    if s.key then DoorSystemSetOpenRatio(s.key, 0.0, false, true); RemoveDoorFromSystem(s.key)
+    elseif DoesEntityExist(o) then
       SetEntityCoordsNoOffset(o, s.pos0.x, s.pos0.y, s.pos0.z, false, false, false); SetEntityHeading(o, s.head0)
       FreezeEntityPosition(o, false)
     end
@@ -115,6 +137,7 @@ CreateThread(function()
     if not PROBE then while not IsScreenFadedOut() do Wait(0) end end
   end
   close_doors()
+  if not PROBE then Wait(1200) end                                      -- black held, so campath_cut.py can tell the end of the last shot
   StopCamShaking(cam, true); RenderScriptCams(false, false, 0, true, true); DestroyCam(cam, false); _G.__cpcam = nil
   ClearFocus(); SetEntityVisible(ped, true, false); SetEntityCollision(ped, true, true)
   quiet(false); DoScreenFadeIn(500)

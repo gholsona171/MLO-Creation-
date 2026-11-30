@@ -93,6 +93,7 @@ def SHELF(bld, r, side, t, w, d, h, levels, mat, fill, glow=False, z0=0.0):
     poly = [(rect[0], rect[2]), (rect[1], rect[2]), (rect[1], rect[3]), (rect[0], rect[3])] if side in 'SN' else [(rect[2], rect[0]), (rect[3], rect[0]), (rect[3], rect[1]), (rect[2], rect[1])]
     r.items.append(dict(room=r.n, model='#shelf', kind='floor', poly=poly, bot=r.z + z0, top=r.z + z0 + h, cu=sum(p[0] for p in poly) / 4, cv=sum(p[1] for p in poly) / 4, w=w, d=d, sc=1, rz=r.z, h=BACK[side], u=0, v=0, z=0))
     if not fill: return
+    n0 = len(r.items)
     for k in range(levels):
         q = -w / 2 + .08; i = k * 2; gap = (h - .035) / levels - .05
         while True:
@@ -101,6 +102,7 @@ def SHELF(bld, r, side, t, w, d, h, levels, mat, fill, glow=False, z0=0.0):
             b = bb(m)
             if b[5] - b[2] > gap or b[4] - b[1] > d - .06: continue
             r.put(m, *((t + q + pitch / 2, at + sg * (d / 2 + .01)) if side in 'SN' else (at + sg * (d / 2 + .01), t + q + pitch / 2)), BACK[side] + ((i * 37) % 9 - 4), z0 + (h - .035) * k / levels + .037, 'on'); q += pitch
+    assert len(r.items) - n0 >= levels, f'{bld} {r.n}: a bare shelf (nothing in its fill fits {d} deep, {h} / {levels} high)'
 
 
 def ytyp_ok(m): return m.startswith('H:') or bool(ytyp(m))

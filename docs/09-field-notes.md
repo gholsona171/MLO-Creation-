@@ -1699,3 +1699,13 @@ Antonio found all of these by walking it once. Each had a gate that could have f
 - **Scaled vanilla TVs looked full size in an MLO and sank into their stand.** Do not scale one; build the stand to fit it (`furn_kit.media`).
 - **Mirrors:** `furn_kit.mirror()` = frame + own panel entity + mirror portal. Flags 4 (no flag stops a window reflecting black: doc 02). Cheap test of portal flags: give each mirror of one build
   different flags and shoot them all in one rig run.
+
+## Fly-through of a multi-building estate (Vineyard Compound, 2026-11-30)
+- **campath with building-local keys** (`estate_kit/fly_route.py`): write the route in each building's own (u, v) frame and check every sample
+  against the built room meshes (`tris_*.npy`), furniture boxes and site props. It passed after two edits, and the in-game probe was clean first time.
+- **Doors by leaf:** `OPENS` takes a JSON of `{model, at, kind, amount, near}`. A swing leaf picks its side (away from the camera), sliders
+  move along their own +x, roll-ups go through the door system. MLO ytyp entity rotations are stored inverted: true heading = minus the stored one.
+- **Overlays in the take:** the chat's "joined the server" line stays up (`chat:clear`), FiveM's build text and the voice label hop between the top and bottom
+  right (campath_cut.py crops them; `CLEAN=0` keeps the full frame), and the ped handed back showed at the end (black is held, the tail dropped).
+- **A fill rule that skips what doesn't fit can skip everything.** A 0.5 m cash shelf (stacks 0.52+) and a 6-level wine wall (gap 0.36, bottles 0.39)
+  shipped bare. `furn_kit.SHELF` now refuses a shelf with fewer pieces than levels. Watch the fly-through frames for empty furniture before zipping.
