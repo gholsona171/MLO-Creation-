@@ -1520,24 +1520,31 @@ All fixed and checked on the rig (shots bb_fix/r8_*).
 - **Rig clock**: the client's NetworkOverrideClockTime loses to Renewed-Weathersync. Set the server's
   `GlobalState.currentTime = {hour = 13, minute = 0}` and `GlobalState.freezeTime = true`, then unfreeze when done.
 
-### Then: the whole frontage one driveway, the planter cut at his line (same day)
+### Then: the whole frontage one driveway, the planter cut at his line (same day, builds r18-r24)
 Antonio circled the Marlowe Dr frontage ("make this whole thing into a driveway ... remove the arrows") and drew a line on a shot:
-"end the bushes and the wall and everything ... right before the asphalt begins".
-- **The mouth is the whole frontage, not the drive's width.** `site_outline.mouth()` traces a strip from the drive's south flare to
-  the road end: 2 m behind the gutter's foot to 15 cm over it, per 0.25 m row. trim.py deletes the curb inside it; the lot covers it.
-  Drop the drive's paint (stop bar, centre line, IN/OUT arrows) when the drive stops being a separate thing.
-- **A gutter strip can look like a curb.** With im_kerbs03 out, im_road_edge_002 (0.6 m, falls 3 cm, no step) still read as a curb.
-  NOT YET CHECKED on the rig: trimming it in the mouth too and lapping the blacktop onto the flat gutter. Probe with triangle
-  cross-sections, not face centres in a box: centres miss large triangles and say nothing about profile. That mistake gave a false
-  "15 cm lip" and a wasted build. Compare with the previous round's shot before blaming streaming.
-- **build.py prints its own BUILD_PASS early in the log.** Wait for build.sh to exit; a grep for BUILD_PASS matches too soon.
-- **Cutting a kept model at a drawn line:** fit the line to world coordinates from two things on the shot you know (here the hedge
-  ends and the curb corner), then in trim.py bisect every face within the span that crosses the line, delete everything whose
-  centre lies on the far side, and cap each cut wall / opaque hedge with one face in its own material: the convex hull, in the
-  line's plane, of that group's vertices on it, flipped to face out. Skip alpha fringe materials (no cap). The planter then ends
-  square instead of showing hollow ends. (Our own hedge piece went: his line ends the bushes there.)
-- **Rig sharing:** another session's bbcam.sh call on the same player moves the camera under you. A shot that shows somewhere
-  else is that; take the lock, re-run your own camera.
+"end the bushes and the wall and everything ... right before the asphalt begins". Seen in game on r24.
+- **Hold the ground to the DRAWN road along the street edge** (`site_outline.street`, held in grade.py). Graded on a plane or on the
+  collision's heights, the blacktop ran 0.20 m over to 0.12 m under the gutter. Record (x, y, z) of the drawn surface every 0.25 m
+  and hold every lattice node within 1.5 m to it; settle 5 m behind. Keep the hold off ground that is not yours: it sank the
+  planter's soil bed 0.5 m, and near the round end (which lies lower than the curb) it lifts the ground over the road.
+- **Lap over, not under.** Curb backs and kept grass sheets have no back face. Meeting them exactly leaves hairline sky gaps; tucking
+  5 cm under shows sky from the lot side. Lap 6 cm over, 1 cm proud.
+- **Cover what you trim.** trim.py deletes whole faces by centre, so it runs past the mouth's ends: compute the plan of the deleted
+  faces and make the lot cover all of it (two sky holes otherwise).
+- **Triangulate clipped cells** (constrained Delaunay, keep triangles inside the outline). A concave cell piece as one n-gon is
+  split across the outline, some triangles upside down: dark shards over the curb. Check: no triangle centre outside the outline.
+- **The layer under the lot's edge must not be grass** within 1.5 m of the street: it shows as a hem.
+- **A gutter strip can look like a curb** (im_road_edge_002: 0.6 m, falls 3 cm). Trim it in the mouth with the curb.
+- **Cutting a kept model at a drawn line:** fit the line to world coordinates from two things on the shot you know, bisect the faces
+  crossing it, delete the far side, cap each cut wall / opaque hedge with the convex hull of its vertices on the plane. Give the cap
+  UVs and vertex colours: a new face has neither and draws as one flat colour.
+- **Probe with triangle cross-sections, not face centres in a box:** centres miss large triangles and say nothing about profile (it
+  gave a false "15 cm lip" and a wasted build). Compare with the last round's shot before blaming streaming.
+- **Read the build's own exit code.** build.py prints its own BUILD_PASS early in the log; TaskStop leaves build.sh's children alive.
+- **EDGE_STEP samples the outline every 0.5 m from its start,** so any outline change shifts which spots are sampled: a step missing
+  from one run is not proof it is fixed. Compare the heights at the spot itself.
+- **Open on r24:** the gate still fails on 5 EDGE_STEP cells (one at the planter wall's foot (917.4, 536.6), 0.21 m; the rest away
+  from the frontage); small slivers at the round end's corner and tip. Not driven over with a car (collision ray-measured on r20).
 
 ## Fitting concept lots onto a vanilla shelf (Tongva vineyard survey, 2026-11-29)
 Marlowe Vineyards: the block is `ch1_09b` (base + `hei_`, one model `ch1_09b_vnyrdblg` holds every building). Natural shelf at z 139-143,
