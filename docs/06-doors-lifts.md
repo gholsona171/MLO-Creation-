@@ -86,3 +86,13 @@ the leaf stands on the floor. No clearance is modelled: the leaf mesh itself is 
   of a door pair (one leaf on the public side of the screening line - a design fault the fit could never show).
 - The slit test's "inside a perpendicular wall" check: faces within 0.3 m both ways along the door's wall. Counting faces above the point
   (parity) broke on single-sided surfaces (roofs, decals) and hid every slit.
+
+## Our own leaves: one set of sizes for leaf and frame (Block Boyz, 2026-11-30)
+Antonio: "doors, they fall short of their frame. They're not exact." Measured, 0 of 16 fitted: inside leaves 7 cm short at the head, outside leaves
+2 to 6 cm inside their frames, sliders on a different plane from theirs with nothing to close on. An overlap is a misfit too; a light-gap check passes it.
+- Leaf sizes live in the plan; the FRAME is made to the leaf (jamb = (opening - leaf) / 2, so five bays on a curve share one leaf). 0.5 mm all round.
+- Outside door: leaf from the threshold's top (6 mm over the floor) to the head's underside. The wall under a sill ends below the floor finish: level
+  with it the lining's top shows as a white strip.
+- Slider: a frame deep enough for both tracks, a meeting stile on the fixed pane 2 mm off the leaf, the leaf laps it 6 cm.
+- Leaf collision 1 cm inside the leaf: all 18 walks (9 doors, both ways) got through.
+- Gate: `tools/doors/door_exact_example.py` (+1.5 / -0.5 mm a side on the built triangles; plants short, wide, low all fail).

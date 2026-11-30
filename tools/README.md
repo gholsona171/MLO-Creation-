@@ -26,6 +26,7 @@ GTA V install and the CodeWalker folder — change them for another PC.
 | `merge_cols.py` | Blender: join an MLO's collision into one mesh per room before the composite (one BVH child per room: phInstGta pool) | `from merge_cols import merge_cols` in the build |
 | `tc_tviews.sh` | Rig: screenshots from a scripted camera in a lot frame | `OX=.. OY=.. bash tc_tviews.sh tag "name u v z tu tv tz"` |
 | `tc_fly.sh` | Rig: fly-through video along waypoints | `bash tc_fly.sh out.mp4 1.6 "u v z" "u v z" ...` |
+| `doors/door_exact_example.py` | Every leaf against its frame on the built triangles (short or inside its frame fails), sliders against their meeting stile, planted proofs | `py door_exact.py [--plant short]` |
 | `gap_audit/club_gap_example.py` + `.sh` | Blender: light-gap gate from the plan (rooms, throats, stair well = the air), door leaves and thresholds, planted-fault proofs | `bash club_gap.sh`, `bash club_gap.sh --prove` |
 | `flythrough/fly_path.py` | Fly-through track (world coords) + offline check against built triangles | `python fly_path.py check route.txt --tris site/bb/tris_*.npy --doors openings.json` |
 | `flythrough/fly_rec.sh` | Rig: record that track on client CL at HOUR, HUD hidden, DOORS opened on cue | `CL=8 HOUR=22 DOORS="$(cat doors.txt)" bash fly_rec.sh out.mp4 route.txt` |
