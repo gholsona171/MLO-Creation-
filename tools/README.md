@@ -28,6 +28,7 @@ GTA V install and the CodeWalker folder — change them for another PC.
 | `tc_fly.sh` | Rig: fly-through video along waypoints | `bash tc_fly.sh out.mp4 1.6 "u v z" "u v z" ...` |
 | `doors/door_exact_example.py` | Every leaf against its frame on the built triangles (short or inside its frame fails), sliders against their meeting stile, planted proofs | `py door_exact.py [--plant short]` |
 | `doors/door_gap_example.py` | Every leaf of a shop + house (panel, not bbox) against its drawn frame on the built files, roll-ups and sliders included | `py door_gap_check.py [--plant 0.01]` |
+| `doors/door_swing_check_example.py` | Ground under each swing + nothing solid in the doorway itself, on the built collision | `py door_swing_check.py` |
 | `furnish/prop_rest_check.py` | Does every prop stand on something? Real meshes, feet to the nearest surface, +-4 mm (Graveyard yard example) | `py prop_rest_check.py` |
 | `gap_audit/club_gap_example.py` + `.sh` | Blender: light-gap gate from the plan (rooms, throats, stair well = the air), door leaves and thresholds, planted-fault proofs | `bash club_gap.sh`, `bash club_gap.sh --prove` |
 | `flythrough/fly_path.py` | Fly-through track (world coords) + offline check against built triangles | `python fly_path.py check route.txt --tris site/bb/tris_*.npy --doors openings.json` |

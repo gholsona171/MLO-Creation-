@@ -1658,6 +1658,10 @@ Antonio found all of these by walking it once. Each had a gate that could have f
   walls): mirror the light through the floor and see whether the spot lies on the line to the camera before hunting a fixture.
 - **Checks rot when a build is forked.** `hole_grid_offline.py` / `door_swing_check.py` still carried the original yard's MLO origin: they passed
   a place 120 m away. Import the origin and heading from the build script, never type them in a check.
+- **Deleting a thing from the picture leaves its collision.** The porch window the front doors replaced lost its drawn frame; the frame's
+  collision stood 3 cm proud of the wall, just outside the doorway's cut box: an invisible bar 1.15 m up, felt only on the way out (a walk test in
+  one direction passed). Cut drawn and solid from one rule, walk every door BOTH ways, and gate the doorway's air: rays through, along and up the
+  opening against the built collision (`tools/doors/door_swing_check_example.py`, proven on the bad build: 34 rays).
 - **House doors:** floors that stop at the lining's inner face leave a groove under sliders (same finding as Block Boyz): run the finish through.
 - Bash tool note: a long heredoc with many quotes can fail with "unexpected EOF": write the file with the editor tool instead.
 
