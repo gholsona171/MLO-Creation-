@@ -102,7 +102,7 @@ def outlines():
     core = L.intersection(cells_poly(paveable(Sx, lf, xs, ys, R, rs, x0, y0), xs, ys, st)).difference(box(*SPUR))
     F = front(R, rs, x0, y0); K = paved_mouth(); Sx = unary_union([Sx, F, K]); Sx = Polygon(Sx.exterior if Sx.geom_type == 'Polygon' else max(Sx.geoms, key=lambda g: g.area).exterior)
     Sx = with_orphans(Sx, road_cells(R, rs, x0, y0, Sx.bounds))           # (after the bank: the verge strips stay grass, the lot keeps its size)
-    Sx = unary_union([Sx] + [Polygon(w).buffer(WALL_OUT, join_style='mitre') for w in WALLS])
+    Sx = unary_union([Sx] + [Polygon(w).buffer(WALL_OUT, join_style='mitre').difference(road_cells(R, rs, x0, y0, Sx.bounds)) for w in WALLS])
     Sx = Polygon(Sx.exterior if Sx.geom_type == 'Polygon' else max(Sx.geoms, key=lambda g: g.area).exterior)
     reg = box(890.0, 470.0, 918.0, 490.0)                                # the hairline gaps along the kept curb at the south end
     road = unary_union([Polygon(q[:, :2]).buffer(1e-3) for q in road_top() if reg.contains(Point(*q[:, :2].mean(0)))] + [RE.paved()])
@@ -304,6 +304,7 @@ def main():
     assert S.contains(L.buffer(-0.1)), 'LOT inside SITE'
     out = {'drive': dict(DRIVE, road_x=round(asphalt_edge(DRIVE['yc']), 2))}           # (+ the asphalt's edge on its centre line)
     out['street'] = street(front(R, rs, x0, y0), paved_mouth(), S)                              # (the drawn road's height along the lot's street edge)
+    out['walls'] = [[tuple(round(v, 2) for v in q) for q in list(Polygon(w).buffer(WALL_OUT, join_style='mitre').exterior.coords)[:-1]] for w in WALLS]   # (old walls taken whole)
     out['mouth'] = [(round(x, 2), round(y, 2)) for x, y in list(mouth().simplify(0.02).exterior.coords)[:-1]]
     for name, P in (('lot', L), ('site', S)):
         pts = [(round(x, 2), round(y, 2)) for x, y in list(P.simplify(0.02).exterior.coords)[:-1]]
