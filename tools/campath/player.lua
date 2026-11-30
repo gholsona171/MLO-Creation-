@@ -134,7 +134,7 @@ CreateThread(function()
       elseif s.dur - e < 0.7 and not IsScreenFadingOut() and not IsScreenFadedOut() then DoScreenFadeOut(700) end
       prev = p; Wait(0)
     end
-    if not PROBE then while not IsScreenFadedOut() do Wait(0) end end
+    if not PROBE then if not IsScreenFadingOut() then DoScreenFadeOut(300) end while not IsScreenFadedOut() do Wait(0) end end   -- (also when stopped mid-shot)
   end
   close_doors()
   if not PROBE then Wait(1200) end                                      -- black held, so campath_cut.py can tell the end of the last shot

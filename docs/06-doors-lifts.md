@@ -103,3 +103,8 @@ Antonio: "doors, they fall short of their frame. They're not exact." Measured, 0
   fixes it (estate_kit/kit_bld.py, kind roll); a symmetric leaf needs no other change.
 - As a plain map door (flags 1572864) it opened by itself on foot and by car, from outside and inside (estate_kit/rig_roll.sh prints each).
   Check which way every garage door opens in game before a build is called done: closed-door pictures cannot show it.
+
+## A client's logo as a 3D sign (Vineyard Compound, 2026-11-30)
+`estate_kit/logo_trace.py` (silhouette from the PNG's alpha, closed and simplified) + `struct_signs.py` (cut-out letters, emissivenight front
+at 1.4, black back, posts) make one model per place. An additive PNG (black keyed to clear) has lost its black rims: put it over near-black.
+Stop a running campath take with `_G.__cprun='stop'`; the player now fades out by itself so the recorder ends.
