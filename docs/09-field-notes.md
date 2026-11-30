@@ -1593,10 +1593,12 @@ Tools: `tools/estate_kit/` (buildings) and `tools/estate_kit/site/` (ground). Th
   prop's real bounding box (dumped from b3258 with `prop_dump.ps1`) and fails the build on overlap, blocked doors or wrong facing.
 - **One MLO over two rotated buildings** (workshop + barn joined by a tunnel): the second building's rooms, portals and props go through one
   frame change (`plan_works.rel`), its collision ships as a second bound of the same interior.
-- **Interior drawn from afar:** past roughly 100 to 250 m the rooms are not drawn and a glass house shows sky through the walls. Fix: a
-  `_far` drawable whose near LOD is one speck and whose MEDIUM LOD (from 120 m) holds dark panes behind the glass (`far_panes`). Setting only
-  `sz_lods.HIGH.mesh` in Sollumz is not enough: the exporter uses `o.data` for the active LOD, so the panes showed up close and blacked out
-  every window. Set `o.data` too, then read the .ydr back as XML and compare the High and Medium sizes.
+- **Never put dark panes behind glass to hide far-off rooms.** A drawable with a one-speck near LOD and panes as its MEDIUM LOD (from 120 m)
+  reads back correctly from the .ydr, and the game still drew the panes at every distance: every window went black, and it was called fixed
+  twice from the file alone. The panes are out; only a picture in game, taken close, proves glass. Far off, see-through sky is the lesser fault.
+- **A door leaf fills its frame:** leaf height = clear opening minus 1 cm (kit: 2.15 opening, 5 cm head, leaf 2.09). 2.05 left a 5 cm slot of
+  light over every door. Look straight at a closed door in the picture run. Garage door panes are glass too, not dark boxes.
+- **Bounding boxes do not show which side is the front:** `sf_prop_sf_dj_desk_02a` and `prop_tv_flat_01` were each turned the wrong way once. Check every one-sided prop in a picture.
 - **Our lights at kit strength wash out white rooms by day and glare at night:** multiply the interior lights by about 0.62, and give black
   walls a spec near 0.03 (0.2 shows a white blob under every downlight).
 - **Noise textures (64 px over 4 m) read as blurred smears** on carpet and plaster. Use a photo, and scale a 1 m photo to 1 m.

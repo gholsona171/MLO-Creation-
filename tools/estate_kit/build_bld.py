@@ -17,7 +17,7 @@ for n, r in PLAN.rooms.items(): r['id'] = IDS[n]
 LEAVES = {'house': ('door', 'front', 'slider', 'roll', 'toolwall', 'recwall')}.get(WHAT, ())     # (the shared door leaves are built once, with the house)
 TK.set_origin(*PLAN.piece['c'], PLAN.piece['h'])
 import v13_materials as _VM; _VM.TEX = OUT / 'tex'                                  # (each run keeps its textures apart: runs go in parallel)
-TK.init(OUT, IDS, ext_keys=('ext', 'far') + LEAVES, vcol={n: 'enclosed' if n in ENCLOSED else 'glazed' for n in IDS})
+TK.init(OUT, IDS, ext_keys=('ext',) + LEAVES, vcol={n: 'enclosed' if n in ENCLOSED else 'glazed' for n in IDS})
 TK.EMBED.update(LEAVES)
 for k in LEAVES: TK.EMBEDCOLS[k] = []
 KB.materials(); B = KB.Builder(PLAN); P = PLAN; F0 = P.F0
@@ -199,7 +199,6 @@ if WHAT == 'barn':                                                              
 SOFTEN = .62                                                                        # (r1: the rooms washed out by day and glared at night)
 for n in IDS: TK.LIGHTS[n][:] = [(u, v, z, e * SOFTEN, fo, *c) for u, v, z, e, fo, *c in TK.LIGHTS[n]]
 info = TK.export_all({n: f'vc_{n}' for n in IDS}, {'ext': f'vc_{WHAT}_ext', **{k: 'vc_' + k for k in LEAVES}}, {'house': 'vc_house', 'works': 'vc_works', 'barn': 'vc_works_barn', 'gate': 'vc_gate'}[WHAT], f'vc_{WHAT}_col')
-info[f'vc_{WHAT}_far'] = KB.far_panes(f'vc_{WHAT}_far')
 json.dump({'drawables': info, 'portals': KB.PORTALS, 'props': KB.PROPS + FP, 'doors_ext': KB.DOORS_EXT, 'ids': IDS, 'rooms': {n: {'z': P.zrange(P.rooms[n]) if n in P.rooms else [PB.B0, PB.B0 + 2.5]} for n in IDS}}, open(OUT / 'build.json', 'w'), indent=1)
 bpy.ops.wm.save_as_mainfile(filepath=str(OUT / f'{WHAT}.blend'))
 print('BLD_PASS', WHAT, json.dumps({'portals': len(KB.PORTALS), 'props': len(KB.PROPS), 'furniture': len(FP), 'lights': sum(len(v) for v in TK.LIGHTS.values())}), flush=True)

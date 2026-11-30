@@ -115,8 +115,7 @@ def main():
             if f.suffix in ('.ydr', '.ybn'): shutil.copy2(f, ST / f.name)
     D = {n: v for b in B.values() for n, v in b['drawables'].items()}
     root, arches = MM._types('vc_bld')
-    for k in B:
-        for s in ('ext', 'far'): MM.base(arches, f'vc_{k}_{s}', D[f'vc_{k}_{s}']['bb_lo'], D[f'vc_{k}_{s}']['bb_hi'], EXT_LOD, 250)
+    for k in B: MM.base(arches, f'vc_{k}_ext', D[f'vc_{k}_ext']['bb_lo'], D[f'vc_{k}_ext']['bb_hi'], EXT_LOD, 250)
     for n, (fl, sp) in LEAF.items():
         a = MM.base(arches, n, D[n]['bb_lo'], D[n]['bb_hi'], 150, 80, phys=True); a.find('flags').set('value', str(fl)); a.find('specialAttribute').set('value', str(sp))
     tv = FK.OWN['vc_tv'][0]; MM.base(arches, 'vc_tv', tv[:3], tv[3:], 120, 60); shutil.copy2(TV if TV.exists() else TV2, ST / 'vc_tv.ydr')
@@ -124,7 +123,7 @@ def main():
     # the map entities: shells and the roll-up doors
     ents = []
     for k, b in B.items():
-        pc = PLAN[k].PC; h = math.radians(pc['h']); ents += [(f'vc_{k}_{s}', (*pc['c'], 0.0), pc['h'], EXT_LOD, 32) for s in ('ext', 'far')]
+        pc = PLAN[k].PC; h = math.radians(pc['h']); ents.append((f'vc_{k}_ext', (*pc['c'], 0.0), pc['h'], EXT_LOD, 32))
         for d in b['doors_ext']: ents.append((d['model'], (pc['c'][0] + d['u'] * math.cos(h) - d['v'] * math.sin(h), pc['c'][1] + d['u'] * math.sin(h) + d['v'] * math.cos(h), d['z']), pc['h'] + d['heading'], 200, MAP_DOOR))
     plain_ymap('vc_bld', ents, D, 84000)
     compile_('vc_bld', 'ymap')

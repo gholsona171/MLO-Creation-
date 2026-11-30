@@ -7,7 +7,6 @@ T = Path(__file__).resolve().parent; sys.path[:0] = [str(T), r'C:\Users\anton\Do
 import tc_kit as TK
 from plan_kit import EX, LN, RT, SLATE
 PORTALS, PROPS, DOORS_EXT = [], [], []
-FAR = 120.0                                # beyond this the rooms are not drawn: dark panes stand behind the glass (drawable vc_<building>_far)
 PL = .045                                  # the stone foot stands this proud of the render
 WARM, SOFT, COOL = (1.0, .84, .64), (1.0, .92, .80), (.90, .95, 1.0)
 LEAVES = {'vc_door': 'door', 'vc_front': 'front', 'vc_slider': 'slider', 'vc_roll': 'roll', 'vc_toolwall': 'toolwall', 'vc_recwall': 'recwall'}
@@ -232,7 +231,7 @@ class Builder:
                 for c, d in ((a - .07, a), (b, b + .07)): emit(rn, ax, c0, c1, c, d, z0, z1 + .07, t, False)
                 emit(rn, ax, c0, c1, a, b, z1, z1 + .07, t, False)
             if k == 'door':
-                z = z0 + 1.025; m = (lo + hi) / 2
+                z = z0 + 1.05; m = (lo + hi) / 2
                 PROPS.append(dict(room=rl['id'], model='vc_door', pos=(m, a + .04, z) if ax == 'u' else (a + .04, m, z), heading=90.0 if ax == 'u' else 0.0, flags=TK.DOOR_FLAGS, portal=pi))
             if k == 'tool':                                                     # a sliding wall panel on the face of room o['face']
                 fr = P.rooms[o['face']]; side = next(sd for n, sd in o['rooms'] if n == o['face']); s.slide_leaf(o, side, o['leaf'], 1.4, .05 + .03, pi, lo if side in 'EN' else hi)
@@ -244,16 +243,14 @@ class Builder:
             PORTALS.append(dict(frm=rr['id'], to=0, corners=s.quad(ax, inner, a, b, max(z0, za), min(top, zb), -sg), kind=k))
         pi = len(PORTALS) - 1
         if k in ('glass', 'slider', 'gglass'): s.glazing(o, ax, mid, sg)
-        if k in ('glass', 'slider', 'gglass', 'front'):
-            for p, q in ((a, z1.mid), (z1.mid, b)) if callable(z1) else ((a, b),): emit('far', ax, *sorted((mid + sg * .06, mid + sg * .08)), p, q, z0, z1, 'darkglass', False)
         if k == 'slider': s.slide_leaf(o, side, 'vc_slider', 1.6, .12, pi, mid)
         if k == 'front':
             for c, d in ((a, a + .05), (b - .05, b)): emit('ext', ax, mid - .05, mid + .05, c, d, z0, z1, 'frame', False)
             emit('ext', ax, mid - .05, mid + .05, a + .05, b - .05, z1 - .05, z1, 'frame', False)
-            z = z0 + (z1 - z0 - .06) / 2; q = (90.0 if ax == 'u' else 0.0)
+            z = z0 + (z1 - z0 - .05) / 2; q = (90.0 if ax == 'u' else 0.0)
             for hinge, h in ((a + .06, q), (b - .06, q + 180)): PROPS.append(dict(room=r['id'], model=o.get('leaf', 'vc_front'), pos=(mid, hinge, z) if ax == 'u' else (hinge, mid, z), heading=h, flags=TK.DOOR_FLAGS, portal=pi))
         if k == 'single':
-            z = z0 + 1.025; PROPS.append(dict(room=r['id'], model='vc_door', pos=(mid, a + .04, z) if ax == 'u' else (a + .04, mid, z), heading=90.0 if ax == 'u' else 0.0, flags=TK.DOOR_FLAGS, portal=pi))
+            z = z0 + 1.05; PROPS.append(dict(room=r['id'], model='vc_door', pos=(mid, a + .04, z) if ax == 'u' else (a + .04, mid, z), heading=90.0 if ax == 'u' else 0.0, flags=TK.DOOR_FLAGS, portal=pi))
             for c, d in ((a, a + .04), (b - .04, b)): emit('ext', ax, *sorted((at, inner)), c, d, z0, z1, 'frame', False)
             emit('ext', ax, *sorted((at, inner)), a + .04, b - .04, z1 - .05, z1, 'frame', False)
         if k == 'roll':
@@ -345,29 +342,14 @@ class Builder:
         TK.LIGHTS['ext'].append((u + sg[0] * .3, v + sg[1] * .3, z + .15, e, fo, WARM))
 
 
-def far_panes(name):
-    """vc_<building>_far: nothing close up (its near model is one speck inside a wall), the dark panes from FAR m on."""
-    from v13_kit import new_drawable, LODLevel
-    root, lo, hi = new_drawable(name, TK.PARTS['far'], uv=.25)
-    o = next(c for c in root.children if c.type == 'MESH'); med = o.data; TK.paint_vcol(o, TK.VCOL_EXT)
-    import bmesh
-    speck = med.copy(); speck.name = name + '_near'; bm = bmesh.new(); bm.from_mesh(speck); bm.faces.ensure_lookup_table()
-    bmesh.ops.delete(bm, geom=bm.faces[1:], context='FACES'); bm.faces.ensure_lookup_table(); c = bm.faces[0].calc_center_median()
-    for v in bm.verts: v.co = c + (v.co - c) * .001
-    bm.to_mesh(speck); bm.free()
-    o.data = speck; o.sz_lods.get_lod(LODLevel.HIGH).mesh = speck; o.sz_lods.get_lod(LODLevel.MEDIUM).mesh = med
-    p = root.drawable_properties; p.lod_dist_high = FAR; p.lod_dist_med = 9998.0
-    TK._export(root, TK.OUT); return {'bb_lo': list(lo), 'bb_hi': list(hi), 'lights': 0}
-
-
 def leaf_geometry(keys):
     """door leaves in their own frames (origin = hinge / slide end / pivot); taken back out of the solids."""
     n = len(TK.SOLIDS)
     if 'door' in keys:
-        TK.box('door', (0, -.02, -1.025), (.92, .02, 1.025), 'oakpanel'); TK.box('door', (.80, -.035, -.08), (.85, .035, -.02), 'dark', col=False)
+        TK.box('door', (0, -.02, -1.045), (.92, .02, 1.045), 'oakpanel'); TK.box('door', (.80, -.035, -.08), (.85, .035, -.02), 'dark', col=False)
         for y0, y1 in ((.035, .055), (-.055, -.035)): TK.box('door', (.70, y0, -.065), (.85, y1, -.040), 'dark', col=False)
-    if 'front' in keys:                                                         # half of the glass front pair: 0.93 x 2.42, black frame, brass pull
-        H, W = 2.42 / 2, .93
+    if 'front' in keys:                                                         # half of the glass front pair: 0.938 x 2.44, black frame, brass pull
+        H, W = 2.44 / 2, .938
         for x0, x1 in ((0, .10), (W - .10, W)): TK.box('front', (x0, -.03, -H), (x1, .03, H), 'frame', col=False)
         for z0, z1 in ((-H, -H + .25), (H - .12, H)): TK.box('front', (.10, -.03, z0), (W - .10, .03, z1), 'frame', col=False)
         TK.glass_pane('front', [(.10, 0, -H + .25), (W - .10, 0, -H + .25), (W - .10, 0, H - .12), (.10, 0, H - .12)], 'winglass'); TK.colbox('front', (0, -.03, -H), (W, .03, H))
@@ -381,7 +363,7 @@ def leaf_geometry(keys):
         for k in range(4):
             z0 = -H + k * .85; TK.box('roll', (-1.8, -.03, z0), (1.8, .03, z0 + .10), 'frame', col=False); TK.box('roll', (-1.8, -.03, z0 + .75), (1.8, .03, z0 + .845), 'frame', col=False)
             for x in (-1.8, -.92, -.04, .84, 1.72): TK.box('roll', (x, -.03, z0 + .10), (x + .08, .03, z0 + .75), 'frame', col=False)
-            for x in (-1.72, -.84, .04, .92): TK.box('roll', (x, -.012, z0 + .10), (x + .80, .012, z0 + .75), 'darkglass', col=False)
+            for x in (-1.72, -.84, .04, .92): TK.glass_pane('roll', [(x, 0, z0 + .10), (x + .80, 0, z0 + .10), (x + .80, 0, z0 + .75), (x, 0, z0 + .75)], 'winglass')
         TK.colbox('roll', (-1.8, -.04, -H), (1.8, .04, H))
     for kk, mat in (('toolwall', 'charcoal'), ('recwall', 'felt')):
         if kk not in keys: continue
