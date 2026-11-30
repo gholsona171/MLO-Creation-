@@ -261,7 +261,7 @@ class Builder:
             for c, d in ((a, a + .04), (b - .04, b)): emit('ext', ax, *sorted((at, inner)), c, d, z0, z1, 'frame', False)
             emit('ext', ax, *sorted((at, inner)), a + .04, b - .04, z1 - .05, z1, 'frame', False)
         if k == 'roll':
-            DOORS_EXT.append(dict(model='vc_roll', u=mid if ax == 'u' else (a + b) / 2, v=(a + b) / 2 if ax == 'u' else mid, z=z0 + (z1 - z0) / 2, heading=90.0 if ax == 'u' else 0.0))
+            DOORS_EXT.append(dict(model='vc_roll', u=mid if ax == 'u' else (a + b) / 2, v=(a + b) / 2 if ax == 'u' else mid, z=z0 + (z1 - z0) / 2, heading=(90.0 if sg < 0 else 270.0) if ax == 'u' else (0.0 if sg > 0 else 180.0)))      # a garage door goes up toward its own +y: that side faces in (sg)
             for c, d in ((a - .12, a), (b, b + .12)): emit('ext', ax, *sorted((at - sg * .07, at)), c, d, z0, z1 + .12, 'frame', False)
             emit('ext', ax, *sorted((at - sg * .07, at)), a, b, z1, z1 + .12, 'frame', False)
         if k in ('slider', 'front', 'roll', 'single'):                          # the sill: floor out to the wall's face

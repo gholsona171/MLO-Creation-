@@ -96,3 +96,10 @@ Antonio: "doors, they fall short of their frame. They're not exact." Measured, 0
 - Slider: a frame deep enough for both tracks, a meeting stile on the fixed pane 2 mm off the leaf, the leaf laps it 6 cm.
 - Leaf collision 1 cm inside the leaf: all 18 walks (9 doors, both ways) got through.
 - Gate: `tools/doors/door_exact_example.py` (+1.5 / -0.5 mm a side on the built triangles; plants short, wide, low all fail).
+
+## A garage door (attribute 5) goes up toward its own +y (Vineyard Compound, 2026-11-30)
+- The leaf tips flat on its local **+y** side (read in game: centre 0.98 m that way, 1.72 m up, pitch -87 for a 3.4 m leaf). Placed with +y
+  outward, all four doors swung out over the driveway (Antonio caught it in the fly-through). Heading it so **+y faces INTO the building**
+  fixes it (estate_kit/kit_bld.py, kind roll); a symmetric leaf needs no other change.
+- As a plain map door (flags 1572864) it opened by itself on foot and by car, from outside and inside (estate_kit/rig_roll.sh prints each).
+  Check which way every garage door opens in game before a build is called done: closed-door pictures cannot show it.
