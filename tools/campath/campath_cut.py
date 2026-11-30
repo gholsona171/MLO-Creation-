@@ -17,6 +17,7 @@ for a, b in blacks:                                     # keep the picture betwe
     if t is not None and a - t > 0.5: keep.append((max(0.0, t - PAD), min(dur, a + DIP / 2)))   # (what's before the first black is the
     t = b                                                                                         #  game screen before the run: dropped)
 # (what's after the last black is the game handed back: dropped)
+if os.environ.get('TAIL') == '1' and t is not None and dur - t > 1.0: keep.append((max(0.0, t - PAD), dur - 0.1))   # TAIL=1: a take cut off inside its last shot (no closing black)
 assert keep, 'nothing but black in the recording'
 parts = ''.join(f'[0:v]trim={a:.3f}:{b:.3f},setpts=PTS-STARTPTS[v{i}];' for i, (a, b) in enumerate(keep))
 total = sum(b - a for a, b in keep)

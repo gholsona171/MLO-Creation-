@@ -29,13 +29,13 @@ FF=$(ls -d /c/Users/anton/AppData/Local/Microsoft/WinGet/Packages/Gyan.FFmpeg*/f
 if [ "$MODE" = run ]; then
   RAW="${OUT%.mp4}.raw.mkv"
   h=$(powershell -NoProfile -Command "(Get-Process FiveM_b3258_GTAProcess | ? MainWindowHandle -ne 0 | Select -First 1).MainWindowHandle.ToInt64()" | tr -d '\r')
-  "$FF" -hide_banner -loglevel error -y -f gdigrab -framerate 30 -i hwnd=$h -c:v libx264 -preset veryfast -crf 16 -pix_fmt yuv420p -f matroska "$RAW" </dev/null >/dev/null 2>&1 &
+  "$FF" -hide_banner -loglevel error -y -f gdigrab -framerate 30 -i hwnd=$h -c:v libx264 -preset veryfast -crf 16 -pix_fmt yuv420p -f matroska -cluster_time_limit 1000 -flush_packets 1 "$RAW" </dev/null >/dev/null 2>&1 &
   FPID=$!; sleep 1
 fi
 bash $T cl $CL "$(cat "$HERE/player.lua")" 10 | grep -o '"result":"[^"]*"\|"err[^}]*'
 until bash $T cl $CL "return _G.__cprun" 5 | grep -q '"result":"done"'; do sleep 3; done
 if [ "$MODE" = run ]; then
-  sleep 1; powershell -NoProfile -Command "Get-CimInstance Win32_Process -Filter \"Name='ffmpeg.exe'\" | ? { \$_.CommandLine -like '*$(basename "$RAW")*' } | % { Stop-Process -Id \$_.ProcessId -Force }"
+  sleep 6; powershell -NoProfile -Command "Get-CimInstance Win32_Process -Filter \"Name='ffmpeg.exe'\" | ? { \$_.CommandLine -like '*$(basename "$RAW")*' } | % { Stop-Process -Id \$_.ProcessId -Force }"
   sleep 2; $PY "$HERE/campath_cut.py" "$FF" "$RAW" "$OUT"
 else
   bash $T cl $CL "local o={} for _,h in ipairs(_G.__cphits or {}) do o[#o+1]=('shot %d t=%.1f %s at %.2f %.2f %.2f model %d'):format(h.shot,h.t,h.kind,h.x,h.y,h.z,h.model) end return #o==0 and 'CAMPATH_PROBE_CLEAN' or table.concat(o,' | ')" 10 | grep -o '"result":"[^"]*"' | tr '|' '\n'

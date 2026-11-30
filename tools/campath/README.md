@@ -27,3 +27,5 @@ What makes it read as cinematic, not robotic:
 Pacing that worked (Graveyard yard, golden hour 17:30): aerial 9-12 m/s, ground approach 4-8 m/s, through gates 3 m/s, interiors
 1.0-1.4 m/s, stairs 1.0 m/s. Near power lines, stay under 6 m over the ground or far above (lines hang at ~9-10 m).
 Worked example: graveyard_towyard `tools/fly_route.py` + `tools/cam_solids.py`.
+- The cut must hold as many pieces as the route has shots: a recorder killed at once loses its last ~5 s, and the whole last shot went
+  with its closing black (Graveyard tour, 18 of 19). The recorder now flushes every second and waits 6 s; `TAIL=1 campath_cut.py` saves such a take.
