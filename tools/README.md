@@ -198,3 +198,6 @@ and `site/poles.tsv`. Copy them into the project's `tools/` and point them at it
 | `site_rebuild/rig_swap.sh` | Close the game, swap the map resource on the rig, so stopping a map never crashes a connected client |
 
 | `site_rebuild/open_ground/` | A site on open ground (Block Boyz, doc 12 "Preparing a site on open ground"): two-pass vanilla extractor, road-collision outline, membrane grade with a flat pad + sculpture-foot cones, collision cut + graded, vanilla ground lowered, wire spans on removed poles out (checked against the building / arch / sag), the lot's drawn ground, offline ground gate |
+| `drift_track/` | A drift track as one model: plan (`drift_plan.py`), builder (`drift_track.py`, Blender), offline fit check (`drift_fit.py`), in-game self-driving test with video (`drift_rig.lua`, `drift_rig.py`) |
+| `custom_props/reskin_prop_example.py` | A Rockstar prop's own-named copy with a newly drawn texture (a bench in black leatherette) |
+| `prop_extract.ps1` | Named props as .ydr, with their shaders, textures and LODs |

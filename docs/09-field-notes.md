@@ -1548,3 +1548,22 @@ about 9,100 m2. Tool: `tools/survey/lot_fit/fit_concepts_example.py` (reads `sit
 - The fit rectangle is only a first answer: compare it with the shelf's AREA. A wall that follows the shelf's outline holds far more.
 - Fixed coordinates in other scripts (jobs, car boosting, delivery spots) can sit inside the new lot: grep the server for the area's
   x / y and ask the buyer to do the same.
+
+## Drift track, reskinned prop, refilled doorway (Graveyard tow yard round 14, Nov 29 2026)
+- **A whole track as ONE model** (`tools/drift_track/`): tyre wall pieces, cones, kerbs, lines and tyre marks joined into one drawable with
+  three LODs and its collision embedded, so 60 props cost one entity. Plan in pure Python (circles, lane, entry, pieces) with a `check()`.
+- **Prove a track with a driver, not an eye:** `drift_fit.py` sweeps real car rectangles held at a drift angle along each line (seconds,
+  offline); `drift_rig.lua` + `.py` then drive it in game with `SetControlNormal` and log the gap to wall and kerb, drift angle and contacts.
+  `SetVehicleReduceGrip` crawls at walking pace: use a drift tune by `SetVehicleHandlingFloat` on the spawned car only. Counter-steer = point
+  the wheels at the line, led by the slip rate; hold the angle on the throttle. Search tunes at random, then narrow.
+- **The harness cuts eval code at about 8000 characters**: send long Lua in pieces and `load()` it. `rig_lock.sh who` can read empty for a
+  moment while it is refreshed: retry before deciding the rig is not yours.
+- **Reskin a Rockstar prop** (`tools/custom_props/reskin_prop_example.py`): export to CodeWalker XML, draw the new texture on the model's UVs (dump the
+  UV wireframe first), write DXT1 with mips, rename the drawable, import, own archetype. Rockstar's file is untouched. Black leather needs a
+  base near 16 of 255: 34 reads as dark grey in game.
+- **Refilling a doorway with a copy of the wall beside it:** cut the copy in its OWN bmesh and assert its area fills the hole; measure the
+  edges to the mm and the wall's bend; split every edge and drop `custom_normal` so each sheet has its own flat normal (a shared sliver
+  normal of 0, 0, 0 drew a dark triangle).
+- **Glowing line along the foot of the walls at night:** the interior drawable's floor ran 2 - 4 cm past the outside wall face, level with the
+  plinth. A building can stand half a degree off its axes: split the floor on the real wall planes and give the outer strip to the exterior.
+- `prop_extract.ps1`: named props as .ydr plus their shaders, textures, LODs.
