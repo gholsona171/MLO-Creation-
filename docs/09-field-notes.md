@@ -1660,3 +1660,19 @@ Antonio found all of these by walking it once. Each had a gate that could have f
   a place 120 m away. Import the origin and heading from the build script, never type them in a check.
 - **House doors:** floors that stop at the lining's inner face leave a groove under sliders (same finding as Block Boyz): run the finish through.
 - Bash tool note: a long heredoc with many quotes can fail with "unexpected EOF": write the file with the editor tool instead.
+
+## Block Boyz, 2026-11-30: a cleared hill that comes back from a distance, a real-prop layout, a road corner
+(The draw-distance part is checked offline with planted faults. The in-game test was still to come when this was written.)
+- **A site cleared and re-graded still shows the OLD hill from far inside the same lot.** Rockstar's land draws in detail only 120-250 m, then
+  its LOD / SLOD copies take over, and those were never cut. Two halves, both needed: (1) raise the HD land's lodDist (600), the LOD children
+  under its SLODs to match (800) and the SLOD's childLodDist with it, and grow each ymap's streaming extents by the same amount, in EVERY variant
+  of the ymap; (2) bisect the LOD and SLOD meshes along the site outline, delete inside, put the cut edge on the new grade and assert that
+  nothing is left over the site. A LOD list that filters "terrain" out by name hides exactly these. `tools/lod_range/` (`site_clear_example.py`
+  `lod_range()`, `lod_list.py`, `lod_cut.py`, `test_site_clear.py` with four planted faults).
+- **Plan with the real furniture.** `tools/plan_first/example_interior_stage2/`: `life_props.ps1` extracts the models, `propkit.py` makes contact
+  sheets (read each model's front off the mesh: one booth faced +y, one urinal +x), `bb_dump.py` dumps the boxes, `life.py` is ONE list the
+  drawings, the build and the checks read (door clearances, walls, clashes, aisles; `--plant` proves each check), `stage2.py` renders it,
+  `sheet2.py` composes the sheet with floor plans and the "not confirmed" list. Sizes from memory were wrong by a factor of three once.
+- A prop that only exists in an interior's ytyp needs that ytyp in the MLO's deps, and many have no collision: test on the rig before relying on it.
+- **A height sampled next to a curb can be the curb's top.** It lifted the ground 13 cm through our blacktop at the round end. Sample the lane.
+- **A trimmed model leaves slivers at the trim's edge** (one gutter triangle stood alone): list what is left within 1 m of the cut's ends.
