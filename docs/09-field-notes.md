@@ -1697,5 +1697,5 @@ Antonio found all of these by walking it once. Each had a gate that could have f
   metre high. `hp_bounds.py` reads the real boxes; the furniture check refuses a mirror nobody can see himself in.
 - **A laptop's screen faces -Y** (heading 0 relative to the desk = toward the desk's front), like everything else in furn_kit.
 - **Scaled vanilla TVs looked full size in an MLO and sank into their stand.** Do not scale one; build the stand to fit it (`furn_kit.media`).
-- **Mirrors:** `furn_kit.mirror()` = frame + own panel entity + mirror portal. Cheap test of portal flags: give each mirror of one build
+- **Mirrors:** `furn_kit.mirror()` = frame + own panel entity + mirror portal. Flags 4 (no flag stops a window reflecting black: doc 02). Cheap test of portal flags: give each mirror of one build
   different flags and shoot them all in one rig run.

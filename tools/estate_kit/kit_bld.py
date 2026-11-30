@@ -53,6 +53,7 @@ def materials():
     MAT['charcoal'] = TK.flat('VC charcoal', (.075, .075, .08), .02, .03)
     MAT['frame'] = TK.flat('VC black frame', (.03, .03, .032), .02, .35)
     MAT['winglass'] = TK.clear_glass('VC window glass', (.40, .48, .52), .22)
+    MAT['frost'] = TK.flat('VC frosted glass', (.80, .84, .86), .02, .30)
     MAT['trim'] = TK.flat('VC door trim', (.05, .05, .052), .02, .15)
     MAT['epoxy'] = TK.flat('VC workshop floor', (.30, .31, .32), .03, .22)
     MAT['labtile'] = TK.flat('VC lab wall', (.80, .83, .83), .02, .10)
@@ -243,6 +244,12 @@ class Builder:
             PORTALS.append(dict(frm=rr['id'], to=0, corners=s.quad(ax, inner, a, b, max(z0, za), min(top, zb), -sg), kind=k))
         pi = len(PORTALS) - 1
         if k in ('glass', 'slider', 'gglass'): s.glazing(o, ax, mid, sg)
+        if o.get('frost'):                                                      # frosted: the room's own pane in its own frame, so a mirror shows it (a clear window reflects black)
+            f0, f1 = sorted((inner - sg * .09, inner - sg * .03)); emit(n, ax, *sorted((inner - sg * .07, inner - sg * .055)), a + .05, b - .05, z0 + .05, z1 - .05, 'frost', False)
+            for c, d in ((a, a + .05), (b - .05, b)): emit(n, ax, f0, f1, c, d, z0 + .026, z1, 'frame', False)
+            for za, zb in ((z0 + .026, z0 + .076), (z1 - .05, z1)): emit(n, ax, f0, f1, a + .05, b - .05, za, zb, 'frame', False)
+            m = max(1, round((b - a) / 1.5))
+            for i in range(1, m): x = a + (b - a) * i / m; emit(n, ax, f0, f1, x - .025, x + .025, z0 + .076, z1 - .05, 'frame', False)
         if k == 'slider': s.slide_leaf(o, side, 'vc_slider', 1.6, .12, pi, mid)
         if k == 'front':
             for c, d in ((a, a + .05), (b - .05, b)): emit('ext', ax, mid - .05, mid + .05, c, d, z0, z1, 'frame', False)

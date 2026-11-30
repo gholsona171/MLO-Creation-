@@ -115,6 +115,10 @@ Copied from the Diamond penthouse (`vw_dlc_casino_apart.ytyp`, its bathroom mirr
   part of the room shell, so the reflection showed the room's props floating on black (flag 4) or on sky (260 / 1284). Rockstar's
   mirror is a separate archetype (`vw_vwint02_pent_*_mirror`), and so is ours now: `tc_prop_mirror`, a 1 × 1 m panel placed with
   scaleXY = width, scaleZ = height (MLO entities take separate XY and Z scale). Portal flags 4.
+- **No portal flag cures a black window in a mirror** (vineyard estate, 2026-11-30, rig): 4, 10244 (+ 2048 portal traversal + 8192 sees exterior)
+  and 11268 on one build all reflect a window black; closed door leaves do reflect. Three cures: move the mirror to a wall facing a solid wall;
+  in a bathroom frost the window opposite (a pane + frame in the ROOM's own drawable, in the reveal: `op(..., frost=True)` in estate_kit); or
+  stand something of the room's own in front. Do not read a bright patch at a flat angle as a working window: ours was a white shower.
 - Test with the ped standing at the mirror: `tc_mirrorflag.sh <flags>` re-runs only the metadata (no Blender) for flag experiments.
 - **A reflection draws only the mirror's own room - every opening in front of the mirror reflects BLACK** (Tower City salon /
   barber / dance studio, 2026-10-24: the mirrors on the back walls faced the shop windows, the shopfront and the doorway onto the
