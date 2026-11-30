@@ -1585,3 +1585,27 @@ about 9,100 m2. Tool: `tools/survey/lot_fit/fit_concepts_example.py` (reads `sit
 - **Rig queue** (`tools/rig_queue/`): chats share one test rig through `rig_lock.sh run NAME "WHAT" -- bash test.sh`; the turn ends itself.
   From Python on Windows a bare `bash` can be WSL's: call Git Bash by path. Cleanup must put a player that a photo camera parked 30 m up
   on the ground before unfreezing: it fell and died, and the next pictures were all the death screen.
+
+## Vineyard estate: buildings from a plan, site built into the hill (Nov 29 2026)
+Tools: `tools/estate_kit/` (buildings) and `tools/estate_kit/site/` (ground). They are examples tied to one project's paths: copy and adapt.
+- **Plan as data, one engine draws it** (`plan_kit` -> `kit_bld` -> `bld_meta`): rooms, blocks and openings are plain tuples; walls, portals,
+  glazing, door leaves, skirting and furniture checks all read the same plan, so a moved door moves its portal too. `furn_kit` places by the
+  prop's real bounding box (dumped from b3258 with `prop_dump.ps1`) and fails the build on overlap, blocked doors or wrong facing.
+- **One MLO over two rotated buildings** (workshop + barn joined by a tunnel): the second building's rooms, portals and props go through one
+  frame change (`plan_works.rel`), its collision ships as a second bound of the same interior.
+- **Interior drawn from afar:** past roughly 100 to 250 m the rooms are not drawn and a glass house shows sky through the walls. Fix: a
+  `_far` drawable whose near LOD is one speck and whose MEDIUM LOD (from 120 m) holds dark panes behind the glass (`far_panes`). Setting only
+  `sz_lods.HIGH.mesh` in Sollumz is not enough: the exporter uses `o.data` for the active LOD, so the panes showed up close and blacked out
+  every window. Set `o.data` too, then read the .ydr back as XML and compare the High and Medium sizes.
+- **Our lights at kit strength wash out white rooms by day and glare at night:** multiply the interior lights by about 0.62, and give black
+  walls a spec near 0.03 (0.2 shows a white blob under every downlight).
+- **Noise textures (64 px over 4 m) read as blurred smears** on carpet and plaster. Use a photo, and scale a 1 m photo to 1 m.
+- **White render needs a bluish tint** (0.985, 0.995, 1.0 at 0.9) and slate a clear blue (0.94, 1.0, 1.12 at 0.19): neutral values turn cream / tan in the sun.
+- **Over 16 MiB drawables:** `tex_slim -BudgetMiB 14` right after the Blender export (DXT5 without alpha becomes DXT1, no loss); 22 -> 12.5 MiB.
+- **A yard slab outlives its building.** Rockstar's yard face ran on past the new outline and hung in the air once the walls under it were
+  gone. The ground gate is blind there (outside the site). Look at the site from the hill side by eye, find the strip by crossing the rays of
+  two pictures (works to about 0.3 m), and take it into the outline.
+- **Tarmac polygons climb banks:** cut the court where the grade is above its own level before meshing.
+- **Walk probes:** wait on `HasCollisionLoadedAroundEntity` before unfreezing (r2 of this map: ped fell through at the first start after camera work).
+  Poll for `"result":"true"`: the harness answer itself contains `"ok":true`.
+- **Added water map cells did not float a ped at this inland height** (sea control did): the pool is drawn water, 1.1 m deep with steps.
