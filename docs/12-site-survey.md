@@ -1,5 +1,7 @@
 # 12 · Surveying a new lot (Justice Center, 2026-10-28)
 
+Where this sits in a build: steps 6 and 7 of [Plan first](15-plan-first.md).
+
 The survey phase before any modelling: find the vanilla block, list every file that draws, collides, occludes, lights or
 populates it, measure it, photograph it, and propose the fit. Worked example: `Documents\Codex\JusticeCenter\survey\`
 (site.md / site.json / fit.md / plan_v0.png). Tools: `tools/survey/` (all read-only on the game).

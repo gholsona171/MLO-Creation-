@@ -1,5 +1,7 @@
 # 08 · Working agreements (Antonio)
 
+- **Plan first** (Antonio, 2026-11-29): every new build follows docs/15: research, concepts, his pick, the design drawn on the real land,
+  his OK, then build to the end. Fixes with no design choice go straight through.
 - **No patchwork.** When something must be redone, remove what was built for it and rebuild clean from source. No layering fixes.
 - **Real props, real detail.** Furnish like Rockstar; personality over emptiness. Tables have legroom; sinks sit in counters; nothing floats.
 - **Bathrooms and TVs fit the space.** Offices get separate men's and women's restrooms; penthouses get big screens where they make

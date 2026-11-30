@@ -1,0 +1,41 @@
+PROPERTY QUESTIONS
+
+THE BASICS
+1. What should the property be: house, mansion, trap house, clubhouse, or a full compound with a yard and more than one building?
+2. Who uses it? One owner, one gang, or several groups? About how many people inside at once?
+3. What is its name, and do you have a logo, colors or tags you want on it?
+
+LOCATION
+4. Where does it go? Send a map screenshot and the coordinates.
+5. Should we replace the building that is there, use it and add an interior, or build on empty ground?
+6. How much land can we use? Mark it on the screenshot. What nearby must not be touched?
+7. Do you have any other custom maps, MLOs or houses near that spot? Names or links please.
+
+SIZE AND LAYOUT
+8. How many floors? Do you want a basement, a roof deck or a hidden tunnel?
+9. How many bedrooms and bathrooms, and is there a boss or owner suite?
+10. Do you have a floor plan or sketch, or should we draw options?
+
+FEATURES (yes or no, plus details)
+11. Garage or parking: how many cars, drive-in, roll-up door or gate? Does it need to fit trucks or bikes?
+12. Stash or weapons room: hidden or just locked? How should people get in?
+13. Drug lab or packing: which drugs, and how many work stations for each?
+14. Lounge, bar or party area: inside, outside or both? Pool, stage, DJ, studio, poker, gym?
+15. Any other rooms: kitchen, meeting room, security or camera room, money counting room, holding room, armory, helipad?
+16. Outside: walls, fence, gates, guard spots, yard, pool, lookout points?
+
+LOOK
+17. New and expensive, normal and lived-in, or run-down?
+18. Send pictures of any style you like. Anything you do NOT want?
+
+HOW IT WORKS IN GAME
+19. Which doors need to lock, and who opens them? Do you need more than one way out for raids or police?
+20. Should it be raid friendly (cover, choke points, back exits), or mainly for hanging out?
+21. Which server framework (QBCore, Qbox, ESX), and which door lock, inventory, housing, garage, drug and target scripts?
+22. What game build does your server run, and about how many players?
+23. Any scripts that need exact spots here: stashes, wardrobe, crafting, garage spawn, TVs, seats?
+
+DELIVERY
+24. When do you need it, and is there a must-have version if time is short?
+25. Is the map only for your server?
+26. Who gives the final OK on the design?

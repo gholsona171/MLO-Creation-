@@ -1,0 +1,27 @@
+SCRIPT QUESTIONS
+
+THE BASICS
+1. What should the script do, in your own words? Who uses it: everyone, one job, a gang, staff?
+2. What made you want it? Is something on your server missing or not working?
+3. Send names, links or videos of scripts you like for this. What do you like, and what do you NOT want?
+
+YOUR SERVER
+4. Which framework (Qbox, QBCore, ESX) and game build, and about how many players?
+5. Which inventory, target, menu, phone, dispatch, banking, garage, door lock and notification scripts?
+6. Does it replace a script you run now? Does old data have to be kept?
+7. Which MLOs or places does it happen at? Coordinates or pictures please.
+
+HOW IT PLAYS
+8. Walk me through it as a player, start to finish.
+9. Who can do what: ranks, permissions, admin controls?
+10. Rewards, costs, cooldowns, police needed, and how it can fail?
+11. Anything players abuse on the one you run now?
+
+LOOK
+12. Your colors, logo and fonts? Screens you like?
+13. Which languages?
+
+DELIVERY
+14. When do you need it, and is there a must-have version if time is short?
+15. Is it only for your server?
+16. Who gives the final OK?
