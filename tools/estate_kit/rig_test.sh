@@ -7,7 +7,8 @@ sleep 15; for i in $(seq 1 60); do grep -aq "c9_stores\] ready" /c/C9Test/logs/s
 cd /c/C9Test; bash t.sh srv 'ExecuteCommand("ensure rcore_clothing") ExecuteCommand("ensure c9_multichar") ExecuteCommand("ensure vineyard_compound") return GetResourceState("vineyard_compound")'
 grep -a -i "vineyard\|vc_" /c/C9Test/logs/server.log | tail -8
 powershell -NoProfile -File "C:/Users/anton/Documents/Codex/2026-10-10/our-goal-is-to-build-machine/outputs/MLO-Workshop/server/Connect-Localhost.ps1" | tail -1
-sleep 105; powershell -NoProfile -File C:/C9Test/clickwin.ps1 -Proc FiveM_b3258_GTAProcess -X 231 -Y 1030; sleep 50
+for i in $(seq 1 50); do bash t.sh players | grep -q '"id"' && break; sleep 5; done; sleep 60                            # joined; then Play until the character is really in
+for i in 1 2 3 4 5; do bash t.sh players | grep -q '"loggedIn":true' && break; powershell -NoProfile -File C:/C9Test/clickwin.ps1 -Proc FiveM_b3258_GTAProcess -X 231 -Y 1030; sleep 25; done; sleep 15
 ID=$(bash t.sh srv 'return table.concat(GetPlayers(),",")' | grep -o '"result":"[0-9]*' | grep -o '[0-9]*$'); echo "PLAYER $ID"; [ -n "$ID" ] || { bash gshot.sh "$OUT/_login.png"; exit 1; }
 bash t.sh srv 'GlobalState.currentTime = {hour = 13, minute = 0} GlobalState.freezeTime = true return "ok"' >/dev/null
 P=$ID bash /c/Users/anton/Documents/Codex/blockboyz_truckclub/tools/bbheal.sh | tail -1 | cut -c1-80
