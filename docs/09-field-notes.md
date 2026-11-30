@@ -1632,3 +1632,31 @@ looked at frame by frame before it is reported as fine. Tool: `tools/gap_audit/c
   a top-only floor and a one-face ceiling: no sides, you see between the floors: face the well. A curved ceiling with one long straight
   edge is linear along it while the roof curves: cut that edge (and the wall tops under it) every metre. Glass to the floor with no
   bottom rail: the floor's 1 cm edge shows from outside.
+
+## Props in mid-air, door slits, a wall patch, a lamp with no lamp (Graveyard yard round 15, Nov 30 2026)
+Antonio found all of these by walking it once. Each had a gate that could have found it; none was run on that build.
+- **"What stands on it" moves with it.** A table moved in round 6; the drinks fridge on it (and its 16 cans and burgers) stayed in the corner,
+  0.8 m up. When a prop is moved or removed, look up everything whose bottom is at its top, and move it in the same group.
+- **A desk's bbMax is not its top.** The reception desk's 10 cm rim made the laptop hang 10 cm up. Read heights off the MESH at the spot.
+  Gate: `tools/furnish/prop_rest_check.py` (real meshes, feet, nearest surface under each foot; +-4 mm). Not only the reported prop: every
+  prop in the rooms.
+- **A fragment's (yft) vertices can hang off a moved bone** (prop_watercooler reads 25 cm low): place it by its archetype's bbMin.
+- **A door's leaf is its panel, not its bounding box.** Rocky's leaf: bbox 0.986 wide, panel 0.9635 (hinges 7 mm one side, latch bolt 15 mm the
+  other). Openings sized round the bbox left 2.5 cm at the hinge, 8 cm over the head, 4.4 cm between a pair. Fit the DRAWN frame to the
+  panel + 3 mm and keep the frame's COLLISION clear of hinges and bolt. Gate: `tools/doors/door_gap_example.py` (every leaf, all edges, three
+  planes through its thickness, `--plant 0.01` must fail).
+- **Bought shells: check the doors that came with it too.** Three of the shop's original doors stood 1.5 - 2.5 cm off centre in their own
+  frames: overlap one side, a slit on the other. Centre the leaf.
+- **A copied piece of wall keeps the texture position of where it came from.** Corrugated ribs stepped sideways along the patch's edge. Fill
+  an opening with quads whose UVs CONTINUE the neighbouring face (fit u, v as a plane over y, z from that face and evaluate it), and assert
+  that the far edge agrees with the wall there (`shop_edit.py fill_wall`: step < 0.004). If the shell maps the next piece mirrored, re-map it
+  as far as the next real edge (a door jamb). Check: list every face of the wall with its fitted mapping: one mapping = no seam.
+- **A lamp on the outside of an outer wall must be a map entity.** "Inside the building's box" took two wall lamps (8 cm inside the box's line)
+  into the MLO. An MLO entity is drawn outside only while a portal shows its room, its light shines regardless: a glow at some angles with no
+  fixture. Rule by kind, not by box: outside lamps, signs and pipes are never interior entities. And a lamp whose door is gone goes with it.
+- **Glows on a glossy floor at the foot of a wall** are highlights of ceiling lights in the room behind it (game lights cast no shadow through
+  walls): mirror the light through the floor and see whether the spot lies on the line to the camera before hunting a fixture.
+- **Checks rot when a build is forked.** `hole_grid_offline.py` / `door_swing_check.py` still carried the original yard's MLO origin: they passed
+  a place 120 m away. Import the origin and heading from the build script, never type them in a check.
+- **House doors:** floors that stop at the lining's inner face leave a groove under sliders (same finding as Block Boyz): run the finish through.
+- Bash tool note: a long heredoc with many quotes can fail with "unexpected EOF": write the file with the editor tool instead.
