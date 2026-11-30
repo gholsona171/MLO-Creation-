@@ -8,6 +8,9 @@
 | `HELPER_BRIEF_TEMPLATE.md` | 13 | What a helper is given and must give back |
 | `example_vineyard/` | 4, 6-9, 12 | The estate's own planning scripts. Copy and change; every number in them is that site |
 
+`example_interior_life/`: the same step for dressing a finished shell (Block Boyz): three furnishing concepts as checked data (doors, lanes, lifts kept
+clear), rendered inside the BUILT .blend with Cycles, phone sheet with both floors. Run data.py, render.py, plans.py.
+
 ## `example_vineyard/` (run order; in the project they sat in `concepts/` and `tools/`, beside `survey/`)
 | Script | In the project | What it does |
 |---|---|---|

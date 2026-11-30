@@ -1617,3 +1617,18 @@ Tools: `tools/estate_kit/` (buildings) and `tools/estate_kit/site/` (ground). Th
 - **Walk probes:** wait on `HasCollisionLoadedAroundEntity` before unfreezing.
   Poll for `"result":"true"`: the harness answer itself contains `"ok":true`.
 - **Added water map cells did not float a ped at this inland height** (sea control did): the pool is drawn water, 1.1 m deep with steps.
+
+## Light gaps inside a finished club (Block Boyz, Nov 29-30 2026)
+Antonio saw them in the fly-through; nobody had checked. Every MLO gets a gap gate before its first pictures, and a fly-through is
+looked at frame by frame before it is reported as fine. Tool: `tools/gap_audit/club_gap_example.py` (+ `.sh`: gate and planted faults).
+- **The check that worked:** the plan's rooms, door throats and stair well are the AIR; a ray from a room must meet a face turned to it
+  inside that air. Whole-drawable draw rules (own room; everything once an opening is near the ray). Aim at every seam and opening edge
+  with 0-4 cm offsets, not only at random. A finding counts when 3 of 4 rays 0.4 mm aside find it too (rays along a shared edge slip).
+  At an outline corner look a point up on BOTH runs.
+- **Prove each planted fault from a room that can see it** (a partition face belongs to one room; tested from the other side it "passed").
+- **Causes found:** floors ending at the linings' inner face, so every doorway had no floor through the wall (5 cm at each outside door,
+  35 cm at the zone doorways): run floors to the outer wall's inner face, meet under inner walls, add a threshold piece through the wall.
+  Leaf 2.05 m in a 2.11 m frame: 7 cm slot over every door (leaf now fills its frame, its collision kept 1 cm inside). Stair hole cut in
+  a top-only floor and a one-face ceiling: no sides, you see between the floors: face the well. A curved ceiling with one long straight
+  edge is linear along it while the roof curves: cut that edge (and the wall tops under it) every metre. Glass to the floor with no
+  bottom rail: the floor's 1 cm edge shows from outside.

@@ -5,6 +5,7 @@ for the leg ending at that point, else the camera looks AHEAD m ahead along the 
 at the very ends only. Track = Catmull-Rom through the points (5 cm), timed by the speed profile, resampled every DT s; fly_rec.sh plays
 those samples back with a Catmull-Rom in time, so this check sees the frames the camera shows.
 Modes:
+  parts <path>  the track as short Lua lines for fly_rec.sh (one whole-track call overran the command line at 30 kB, 2026-11-29)
   lua <path>    the track as a Lua chunk (S, K, DT)            dur <path>   the clip length (s, motion + 1)
   times <path>  when the camera passes each waypoint (s)       check <path> --tris a.npy [b.npy ...] [--doors doors.json] [--plant|--plant-static]
 check: CLOSE (camera >= 0.9 m from every triangle, 0.45 m within 1.2 m of a door; --door-clear X for a door under 1 m wide, where
@@ -136,3 +137,8 @@ if __name__ == '__main__':
     elif mode == 'lua':
         f = lambda A: ','.join('{%.2f,%.2f,%.2f}' % tuple(p) for p in A)
         print('local S={%s} local K={%s} local DT=%.2f' % (f(Pp), f(Lk), DT))
+    elif mode == 'parts':                                  # the same track as lines short enough for one rig call each (fly_rec.sh)
+        f = lambda A: ','.join('{%.2f,%.2f,%.2f}' % tuple(p) for p in A); NP = 250
+        print('_G.__fS={} _G.__fK={} return "reset"')
+        for G, A in (('__fS', Pp), ('__fK', Lk)):
+            for i in range(0, len(A), NP): print('for _,q in ipairs({%s}) do _G.%s[#_G.%s+1]=q end return #_G.%s' % (f(A[i:i + NP]), G, G, G))
