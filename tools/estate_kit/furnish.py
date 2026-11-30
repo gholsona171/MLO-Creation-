@@ -26,6 +26,19 @@ def built(what, TK, KB, B):
         if glow:
             c = at + sg * (d + .35)
             for q in (-w / 4, w / 4): TK.LIGHTS[n].append(((t + q, c) if ax == 'v' else (c, t + q)) + (z + h * .6, .28, 3.5, KB.WARM))
+    for b, n, side, t, z, w, h, at, sg, mat, fl in FK.MIRRORS:                                  # frames + the mirror portals (playbook 02, Mirrors)
+        if b != what: continue
+        ax = 'u' if side in 'WE' else 'v'; c0, c1 = sorted((at, at + sg * .05)); a, e = t - w / 2, t + w / 2
+        for p, q, za, zb in ((a - .03, e + .03, z - .03, z), (a - .03, e + .03, z + h, z + h + .03), (a - .03, a, z, z + h), (e, e + .03, z, z + h)): KB.emit(n, ax, c0, c1, p, q, za, zb, mat, False)
+        KB.emit(n, ax, *sorted((at, at + sg * .015)), a, e, z, z + h, 'charcoal', False)
+        KB.PORTALS.append(dict(frm=P.rooms[n]['id'], to=0, corners=B.quad(ax, at + sg * .034, a, e, z, z + h, -sg), kind='mirror', flags=fl))
+    for b, n, u0, u1, v, z in FK.MEDIA:
+        if b != what: continue
+        TK.box(n, (u0, v, z), (u1, v + .12, z + 2.25), 'walnut'); TK.box(n, (u0 - .02, v - .015, z + 2.25), (u1 + .02, v + .135, z + 2.28), 'frame', False)
+        TK.box(n, (u0 - .1, v + .12, z + .08), (u1 + .1, v + .55, z + .46), 'walnut'); TK.box(n, (u0 - .1, v + .12, z + .46), (u1 + .1, v + .56, z + .50), 'nero'); TK.box(n, (u0 - .02, v + .16, z), (u1 + .02, v + .50, z + .08), 'frame', False)
+        k = u0 - .1 + (u1 - u0 + .2) / 4
+        for i in range(3): TK.box(n, (k - .006, v + .55, z + .10), (k + .006, v + .575, z + .44), 'frame', False); k += (u1 - u0 + .2) / 4
+        TK.box(n, (u0 + .05, v + .12, z + .52), (u1 - .05, v + .16, z + .54), 'sconce', False)
     F0 = P.F0
     if what == 'barn':
         a = furn_barn.BAR; n = 'barn'; h = F0 + a['h']

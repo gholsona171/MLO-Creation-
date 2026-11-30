@@ -1676,3 +1676,22 @@ Antonio found all of these by walking it once. Each had a gate that could have f
 - A prop that only exists in an interior's ytyp needs that ytyp in the MLO's deps, and many have no collision: test on the rig before relying on it.
 - **A height sampled next to a curb can be the curb's top.** It lifted the ground 13 cm through our blacktop at the round end. Sample the lane.
 - **A trimmed model leaves slivers at the trim's edge** (one gutter triangle stood alone): list what is left within 1 m of the cut's ends.
+
+### Vineyard estate, the owner's walk-through (Nov 30 2026): what the checks had missed
+- **A paved terrace is not lattice.** Paving levels written onto a 1 m height grid sag inside every cell that crosses the edge, and the
+  check compared the ground with the same sagged grid, so it passed. `grade.plate()`: inside a terrace polygon the ground IS its level, to the
+  edge; the land nodes within 1.45 m outside lie level with it, and along a retaining wall the land carries the low side under the paving so
+  the step is inside the wall. The land's overlap under paving stops at the wall's middle (it may stand higher than the terrace).
+- **Run a terrace to its building's wall and to its retaining wall's middle.** A 0.3 to 0.7 m strip of land between them is grass sloping up
+  through the steps. Two terraces that meet get one level and one pattern; the height difference goes into a step at the door.
+- **"Faces near a building go" must also ask whether the face is on the site.** The cut deleted faces OUTSIDE the outline within 1.5 m of the
+  gatehouse: sky through the ground. Gate `OUTSIDE_HOLE`: everything Rockstar drew within 4 m outside must still be drawn.
+- **What is left of a removed building outside the outline:** its slab's stone edge stood along our line (`SLAB_LEFT`), its car park paint
+  ("exit only", `PAINT_LEFT`) and its signs, and its second driveway ended at our wall. Look at every access the old place had: keep it or
+  give it back to grass with a kerb (`site_plan.ROADKERB`: outline to 3 cm off the road's edge, verge 8 cm over it behind a 12 cm kerb).
+- **A pack's wall pieces are modelled at their hanging height** (mirror z 1.03 to 1.87): placing them by the catalogue's w / d / h hangs them a
+  metre high. `hp_bounds.py` reads the real boxes; the furniture check refuses a mirror nobody can see himself in.
+- **A laptop's screen faces -Y** (heading 0 relative to the desk = toward the desk's front), like everything else in furn_kit.
+- **Scaled vanilla TVs looked full size in an MLO and sank into their stand.** Do not scale one; build the stand to fit it (`furn_kit.media`).
+- **Mirrors:** `furn_kit.mirror()` = frame + own panel entity + mirror portal. Cheap test of portal flags: give each mirror of one build
+  different flags and shoot them all in one rig run.

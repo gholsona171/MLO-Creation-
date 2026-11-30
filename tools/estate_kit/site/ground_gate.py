@@ -13,6 +13,9 @@ On a 0.25 m grid (rays off the grid lines), tolerance in TOL; every count must b
   EDGE_STEP      along the outline (every 0.25 m) our collision 2 cm inside vs Rockstar's 2 cm outside, over TOL and over what
                  Rockstar's own untouched ground drops between the same two points (his rock faces)
   GONE_WALL      collision of the winery's walls outside the site (orphan_ground.json gone) left standing over 0.5 m
+  OUTSIDE_HOLE   within 4 m outside the outline: ground Rockstar drew, gone from his cut models and not ours either (you see the sky through it)
+  SLAB_LEFT      a face of the winery yard's brick paving or stone face left within 3 m outside the outline
+  PAINT_LEFT     a face of the exit lettering / arrows left anywhere
   HOLE_FLOOR     a cell of a hole (building, pool, spa) with no built floor in it: players fall out of the world there
   FLOOR          the grade within 1 m outside a building's walls over its floor top (but the hill side of the workshop, by the design)
 Run: py -3 ground_gate.py [<stream folder>]      GROUND_GATE_PASS (+ counts) / GROUND_GATE_FAIL with the worst cells; ../site/ground_gate.json
@@ -35,6 +38,15 @@ def ydr_tris(xml_path, origin):
         V = np.array([[float(q) for q in ln.split()[:3]] for ln in g.group(1).strip().splitlines()]) + np.array(origin)
         out.append(V[np.array([int(q) for q in g.group(2).split()]).reshape(-1, 3)])
     return np.concatenate(out) if out else np.zeros((0, 3, 3))
+
+
+def ydr_tris_of(xml_path, origin, keys):
+    """the high-detail triangles whose diffuse texture's name holds one of keys."""
+    r = ET.parse(xml_path).getroot(); sh = [next((p.findtext('Name') or '' for p in s.find('Parameters') if p.get('type') == 'Texture' and p.find('Name') is not None), '').lower() for s in r.find('ShaderGroup/Shaders')]; out = [np.zeros((0, 3, 3))]
+    for g in r.find('DrawableModelsHigh').iter('Item'):
+        if g.find('ShaderIndex') is None or g.find('VertexBuffer/Data') is None or not any(k in sh[int(g.find('ShaderIndex').get('value'))] for k in keys): continue
+        V = np.array([[float(v) for v in l.split()[:3]] for l in g.find('VertexBuffer/Data').text.strip().splitlines()]) + np.array(origin); out.append(V[np.array(g.find('IndexBuffer/Data').text.split(), int).reshape(-1, 3)])
+    return np.concatenate(out)
 
 
 def prims(el):
@@ -86,6 +98,7 @@ def run(ST, mut=None):
     D = {'mine': mine, 'floors': dict(SP.derived()['floors'])}
     D['dt'] = np.concatenate([ydr_tris(XG / (p.name + '.xml'), o) for p, o in tiles])
     D['built'] = np.concatenate([np.load(f).astype(float) for f in sorted((M / 'site').glob('bld/*/tris_*.npy')) + sorted((M / 'site' / 'struct').glob('tris_*.npy'))])
+    D['tt'] = np.concatenate([ydr_tris(XG / (p.name + '.xml'), o) for p, o, k in terr if k == 'terrain'] + [ydr_tris(M / 'site' / 'orphan_xml' / f'{a}.ydr.xml', o) for a, o, k in untouched if k == 'terrain'])
     if mut: mut(D)
     mine, dt, floors = D['mine'], D['dt'], D['floors']
     col = np.concatenate([rock[f] for f in live] + [mine])
@@ -93,19 +106,19 @@ def run(ST, mut=None):
     x0, y0 = np.floor(min(xs)) - 2, np.floor(min(ys)) - 2; nx, ny = int((max(xs) - x0 + 2) / STEP), int((max(ys) - y0 + 2) / STEP)
     low = GS.cast(col, x0, y0, nx, ny, STEP); low2 = GS.cast(col, x0 + .031, y0 + .027, nx, ny, STEP); minez = GS.cast(mine, x0, y0, nx, ny, STEP)
     drawn = GS.cast(dt, x0, y0, nx, ny, STEP, lowest=False); drawn2 = GS.cast(dt, x0 + .031, y0 + .027, nx, ny, STEP, lowest=False)
-    tt = np.concatenate([ydr_tris(XG / (p.name + '.xml'), o) for p, o, k in terr if k == 'terrain'] + [ydr_tris(M / 'site' / 'orphan_xml' / f'{a}.ydr.xml', o) for a, o, k in untouched if k == 'terrain'])
+    tt = D['tt']
     trim = np.concatenate([ydr_tris(XG / (p.name + '.xml'), o) for p, o, k in terr if k == 'trim'] + [ydr_tris(M / 'site' / 'orphan_xml' / f'{a}.ydr.xml', o) for a, o, k in untouched if k == 'trim']); tz = GS.cast(tt, x0, y0, nx, ny, STEP, lowest=False)
     old = GS.fill_gaps(GS.cast(np.concatenate([GS.tris_of(GS.bounds_of(M / 'site' / 'xml_vanilla' / (f.name + '.xml'))) for f in live]), x0, y0, nx, ny, STEP))
     cx = x0 + STEP / 2 + GS.JX + np.arange(nx) * STEP; cy = y0 + STEP / 2 + GS.JY + np.arange(ny) * STEP; X, Y = np.meshgrid(cx, cy)
     S = Polygon(SP.SITE); H = unary_union([Polygon(h) for h in SP.holes()]); J = SP.derived(); FP = {k: Polygon(p) for k, p in J['footprints'].items()}
     inn = lambda g: shapely.contains_xy(g, X, Y)
-    ok = S.difference(H); on = inn(ok.buffer(-.03)); deep = inn(S.buffer(-.3).difference(H.buffer(.03))); hole = inn(H.buffer(-.15))
+    ok = S.difference(H); on = inn(ok.buffer(-.03)); W_ = shapely.MultiLineString(J['held']).buffer(.015); deep = inn(S.buffer(-.3).difference(H.buffer(.03)).difference(W_)); hole = inn(H.buffer(-.15))
     G = np.vectorize(GR.grade_z)(X, Y); fails = {}
     def flag(name, mask, val):
         idx = np.argwhere(mask); v = np.abs(np.nan_to_num(val[mask], nan=9)) if mask.any() else []
         fails[name] = {'cells': int(mask.sum()), 'worst': [[round(float(X[j, i]), 2), round(float(Y[j, i]), 2), round(float(np.nan_to_num(val[j, i], nan=-9)), 3)] for j, i in idx[np.argsort(-v)][:6]] if mask.any() else []}
     flag('COL_HOLE', on & np.isnan(low) & np.isnan(low2), low)
-    flag('COL_GRADE', inn(S.buffer(-1.5).difference(H.buffer(.03))) & ~np.isnan(low) & (np.abs(low - G) > TOL['grade']), low - G)
+    flag('COL_GRADE', inn(S.buffer(-1.5).difference(H.buffer(.03)).difference(W_)) & ~np.isnan(low) & (np.abs(low - G) > TOL['grade']), low - G)
     flag('COL_IN_HOLE', hole & ~np.isnan(minez), minez)
     bt = D['built']; bn = np.cross(bt[:, 1] - bt[:, 0], bt[:, 2] - bt[:, 0]); bt = bt[(bn[:, 2] > .3 * np.linalg.norm(bn, axis=1)) & (bt[..., 2].max(1) < max(floors.values()) + .4)]
     under = GS.cast(bt, x0, y0, nx, ny, STEP, lowest=False); under2 = GS.cast(bt, x0 + .031, y0 + .027, nx, ny, STEP, lowest=False)
@@ -114,6 +127,12 @@ def run(ST, mut=None):
     dd = drawn - minez
     flag('DRAWN_FLOAT', deep & ~np.isnan(drawn) & ~np.isnan(minez) & ((dd > TOL['drawn_hi']) | (dd < TOL['drawn_lo'])), dd)
     flag('DRAWN_IN_HOLE', hole & ~np.isnan(drawn), drawn)
+    vt = np.concatenate([ydr_tris(M / 'site' / 'orphan_xml' / f'{p.stem}.ydr.xml', o) for p, o, k in terr if k == 'terrain']); vz = GS.cast(vt, x0, y0, nx, ny, STEP, lowest=False); tz2 = GS.cast(tt, x0 + .031, y0 + .027, nx, ny, STEP, lowest=False)
+    flag('OUTSIDE_HOLE', ndimage.binary_opening(inn(S.buffer(4).difference(S.buffer(.05))) & ~np.isnan(vz) & np.isnan(tz) & np.isnan(tz2) & np.isnan(drawn)), vz)
+    tex = lambda f, o, keys: np.concatenate([np.zeros((0, 3, 3))] + [ydr_tris_of(f, o, keys)])
+    SL = next(((XG / (p.name + '.xml'), o) for p, o, k in terr if p.stem == 'ch1_09b_vineland01'), None); PT = next(((XG / (p.name + '.xml'), o) for p, o, k in terr if p.stem == 'ch1_09b_vnld01_dec'), None)
+    sl = tex(*SL, ('bricktile', 'stoneclad')).mean(1) if SL else np.zeros((0, 3)); sl = sl[shapely.contains_xy(S.buffer(3).difference(S.buffer(.02)), sl[:, 0], sl[:, 1])]; fails['SLAB_LEFT'] = {'cells': len(sl), 'worst': sl[:6].round(2).tolist()}
+    pa = tex(*(PT or (M / 'site' / 'orphan_xml' / 'ch1_09b_vnld01_dec.ydr.xml', (0, 0, 0))), ('rnos_ch109brdmrkgs', 'im_roadmarkings02')).mean(1); fails['PAINT_LEFT'] = {'cells': len(pa), 'worst': pa[:6].round(2).tolist()}
     bld = inn(unary_union([p.buffer(1.2) for p in FP.values()]))
     flag('TERRAIN_SHOWS', (deep & ~np.isnan(tz) & (tz > np.where(np.isnan(drawn), -1e9, drawn) - .02)) | (bld & ~np.isnan(tz)), tz - G)
     rt = np.concatenate(list(rock.values())); ctr = rt.mean(1); m = shapely.contains_xy(S.buffer(-.3), ctr[:, 0], ctr[:, 1]); pm = shapely.contains_xy(S.buffer(-.3), pr[:, 0], pr[:, 1]) if len(pr) else np.zeros(0, bool)

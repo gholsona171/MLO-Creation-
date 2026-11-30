@@ -7,7 +7,10 @@ from plan_kit import LN
 T = Path(__file__).resolve().parent
 VAN = json.load(open(T.parent / 'survey' / 'props_b3258.json', encoding='utf-8-sig'))   # prop_dump.ps1: every archetype of the build
 C9 = json.load(open(r'C:\Users\anton\Documents\Codex\graveyard_towyard\survey\c9hp_catalog.json'))
-OWN = {'vc_tv': ([-2.01, -.0953, 0, 2.01, 0, 2.282], 'vc_props')}
+HP = json.load(open(T.parent / 'survey' / 'hp_bounds.json'))                # hp_bounds.py: our pack's real boxes
+OWN = {'vc_tv': ([-2.01, -.0953, 0, 2.01, 0, 2.282], 'vc_props'), 'vc_mirror': ([-.5, 0, -.5, .5, 0, .5], 'vc_props')}
+MIRRORS, MEDIA = [], []                                                     # (building, room, side, t, z, w, h, mat, flags); (building, room, u0, u1, back v, z0)
+MIRROR_FLAGS = 4
 FACE = {'S': 0.0, 'E': 90.0, 'N': 180.0, 'W': 270.0}                        # heading for a front that looks that way
 BACK = {'N': 0.0, 'S': 180.0, 'E': 270.0, 'W': 90.0}                        # back against that wall
 PLACED = {}                                                                 # building -> items
@@ -15,8 +18,7 @@ PLACED = {}                                                                 # bu
 
 def bb(m):
     if m.startswith('H:'):
-        c = C9['c9hp_' + m[2:]]; w, d, h = c['w'], c['d'], c['h']
-        return ([-w / 2, -d, 0, w / 2, 0, h] if c.get('mount') == 'wall' else [-w / 2, -d / 2, 0, w / 2, d / 2, h])
+        return HP[m[2:]]
     if m in OWN: return OWN[m][0]
     assert m in VAN, f'{m} is not in the prop catalogue'
     return VAN[m][:6]
@@ -54,6 +56,19 @@ class Room:
         """on a piece: x to its right, y toward its back (its own frame), heading relative to it; top = the surface over the floor."""
         a = math.radians(base['h']); cu, cv = base['cu'] + x * math.cos(a) - y * math.sin(a), base['cv'] + x * math.sin(a) + y * math.cos(a)
         return s.put(m, cu, cv, base['h'] + h, (base['top'] - s.z) if top is None else top, 'on', sc)
+
+    def mirror(s, side, t, z, w, h, mat='frame', flags=None):
+        """a framed mirror flat on that wall, its glass w x h centred at t, its lower edge z over the floor: our own panel (its own entity) + a mirror portal (furnish.built)."""
+        at = {'N': s.v1, 'S': s.v0, 'E': s.u1, 'W': s.u0}[side]; sg = 1 if side in 'WS' else -1; c = at + sg * .034; u, v = (c, t) if side in 'EW' else (t, c)
+        q = ((t - w / 2 - .03, min(at, at + sg * .05)), (t + w / 2 + .03, max(at, at + sg * .05))); poly = [(q[i][0], q[j][1]) for i, j in ((0, 0), (1, 0), (1, 1), (0, 1))]
+        if side in 'EW': poly = [(b, a) for a, b in poly]
+        s.items.append(dict(room=s.n, model='vc_mirror', u=u, v=v, z=s.z + z + h / 2, h=BACK[side], kind='wall', poly=poly, bot=s.z + z - .03, top=s.z + z + h + .03, cu=u, cv=v, w=w, d=.05, sc=1.0, rz=s.z, scale=(w, h)))
+        MIRRORS.append((s.bld, s.n, side, t, s.z + z, w, h, at, sg, mat, MIRROR_FLAGS if flags is None else flags))
+
+    def media(s, u0, u1, v):
+        """a walnut media wall standing in the room, its back face at v, looking to +v: a panel with a television hung on it, a low console under it (furnish.built)."""
+        MEDIA.append((s.bld, s.n, u0, u1, v, s.z)); poly = [(u0 - .1, v), (u1 + .1, v), (u1 + .1, v + .56), (u0 - .1, v + .56)]
+        s.items.append(dict(room=s.n, model='#media', kind='floor', poly=poly, bot=s.z, top=s.z + 2.25, cu=(u0 + u1) / 2, cv=v + .28, w=u1 - u0 + .2, d=.56, sc=1, rz=s.z, h=180.0, u=0, v=0, z=0))
 
     def rug(s, m, cu, cv, h=0.0, sc=1.0): return s.put(m, cu, cv, h, .012, 'rug', sc)
 
@@ -99,9 +114,9 @@ NOCOL = ('plant', 'lamp', 'rug', 'flower', 'vase', 'curtain', 'shower')
 def entities(bld, ids):
     out = []
     for it in PLACED.get(bld, []):
-        if it['model'] == '#shelf': continue
+        if it['model'].startswith('#'): continue
         e = dict(room=ids[it['room']], model=model(it['model']), pos=[round(it['u'], 4), round(it['v'], 4), round(it['z'], 4)], heading=round(it['h'], 2))
-        if it['sc'] != 1.0: e['scale'] = it['sc']
+        if 'scale' in it or it['sc'] != 1.0: e['scale'] = it.get('scale') or it['sc']
         out.append(e)
     return out
 
@@ -110,7 +125,7 @@ def colliders(bld):
     """a backup box per standing piece at a square heading (seats to seat height)."""
     out = []
     for it in PLACED.get(bld, []):
-        if 'shape' in it or it['kind'] not in ('floor', 'seat') or it['model'] == '#shelf' or any(k in it['model'] for k in NOCOL) or abs(it['h'] / 90 - round(it['h'] / 90)) > .01: continue
+        if 'shape' in it or it['kind'] not in ('floor', 'seat') or it['model'].startswith('#') or any(k in it['model'] for k in NOCOL) or abs(it['h'] / 90 - round(it['h'] / 90)) > .01: continue
         us, vs = [p[0] for p in it['poly']], [p[1] for p in it['poly']]; h = it['top'] - it['bot']
         if h < .15 or it['bot'] > it['rz'] + .3: continue
         if any(k in it['model'] for k in SEATS): h = min(h, .45)
@@ -126,6 +141,8 @@ def check(bld, P, zones=()):
     for i, it in enumerate(IT):
         r = P.rooms[it['room']]; u0, u1, v0, v1 = P.inner(r); c = P.ceil(r); zc = c if not callable(c) else 1e9
         if not box(u0 - .01, v0 - .01, u1 + .01, v1 + .01).contains(poly[i]): bad.append((it['room'], it['model'], 'leaves its room', [round(x, 2) for x in poly[i].bounds], [round(x, 2) for x in (u0, v0, u1, v1)]))
+        if it['model'] == 'vc_mirror' and not (it['bot'] - it['rz'] < 1.2 and 1.75 < it['top'] - it['rz'] < 2.35): bad.append((it['room'], it['model'], 'nobody sees himself in it', round(it['bot'] - it['rz'], 2), round(it['top'] - it['rz'], 2)))
+        if it['sc'] != 1.0 and it['model'] in VAN and VAN[it['model']][-1] != 'ASSET_TYPE_DRAWABLE': bad.append((it['room'], it['model'], 'a fragment cannot be scaled'))
         if it['top'] > zc + .01 and it['bot'] < zc - .6: bad.append((it['room'], it['model'], 'through the ceiling', round(it['top'] - zc, 2)))
     solid = [i for i, it in enumerate(IT) if it['kind'] in ('floor', 'seat', 'wall')]
     for a, i in enumerate(solid):

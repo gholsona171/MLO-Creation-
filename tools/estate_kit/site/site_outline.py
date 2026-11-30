@@ -10,15 +10,14 @@ import numpy as np
 from pathlib import Path
 T = Path(__file__).resolve().parent; sys.path.insert(0, str(T)); M = T.parent
 # Rockstar's yard slab (ch1_09b_vineland01) ran on past our line here; its edge hung in the air once the winery's walls were gone
-YARD = [[(-1940.0, 2039.0), (-1941.7, 2039.9), (-1940.0, 2047.1), (-1938.5, 2047.1), (-1938.5, 2039.0)],
-        [(-1936.9, 2060.0), (-1935.6, 2065.5), (-1932.0, 2064.7), (-1931.0, 2063.0), (-1934.0, 2060.0)]]
-YARD_GROW = 0.8
+YARD = [[(-1940.0, 2039.0), (-1941.75, 2039.8), (-1940.1, 2047.2), (-1937.6, 2057.7), (-1935.5, 2065.6), (-1932.0, 2064.7), (-1936.5, 2056.0), (-1938.5, 2047.0), (-1938.5, 2039.0)]]
+YARD_GROW = 1.0
 MARGIN, SHOP_MARGIN, BANK, BANK_GROW, ROAD_CLEAR, ROUND = 1.5, 2.5, 0.15, 1.5, 2.0, 1.0
 
 
 def build():
-    import site_design as D, shapely
-    from shapely.geometry import Polygon
+    import site_design as D, site_plan as SP, shapely
+    from shapely.geometry import Polygon, LineString
     from shapely.geometry.polygon import orient
     from shapely.ops import unary_union
     W = Polygon(D.WALL); shop = D.poly_of(D.PIECES['shop'])
@@ -34,7 +33,9 @@ def build():
     s = unary_union([core, bank] + [Polygon(y).buffer(YARD_GROW) for y in YARD]).difference(road.buffer(ROAD_CLEAR + 0.05))
     s = s.buffer(ROUND).buffer(-2 * ROUND).buffer(ROUND).difference(road.buffer(ROAD_CLEAR + 0.05))
     s = max(getattr(s, 'geoms', [s]), key=lambda p: p.area); s = Polygon(s.exterior).simplify(0.12)
-    return orient(s, 1), road, W, shop
+    # + the winery's old exit, to 3 cm off the road's own edge (site_plan.ROADKERB)
+    k = LineString(SP.ROADKERB).parallel_offset(0.03, 'left'); s = unary_union([s, Polygon(list(k.coords) + SP.OLD_EXIT)]).buffer(.02, join_style=2).buffer(-.02, join_style=2)
+    s = Polygon(s.exterior.simplify(.004)); return orient(s, 1), road, W, shop
 
 
 def main():

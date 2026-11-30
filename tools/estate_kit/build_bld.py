@@ -167,6 +167,7 @@ def barn():
     KB.emit(n, 'u', -10, u0, t['v0'] + .05, t['v1'] - .05, t['z1'] - .05, t['z1'], 'frame', False)
     B.wall_lamp(n, 'N', -9.0, PB.B0 + 1.8, .4, 5); B.wall_lamp(n, 'S', -9.0, F0 + 1.8, .4, 5); B.wall_lamp(n, 'E', .6, F0 + 1.2, .35, 5)
     r = P.rooms['barn']; c = P.ceil(r); i = P.inner(r); trusses('barn', c, 'v', (-1.6, 1.6, 4.8, 8.0), i[2], i[3], F0 + 5.0, .18)
+    box('ext', (-1.9, -6.97, F0 - 1.2), (9.4, -6.55, F0 - .175), 'limestone', False); TK.colvprism('ext', -1.9, 9.4, -7.05, -6.5, lambda a: F0 - 1.2, lambda a: F0 - .35 + (a + 7.05) / .55 * .35)   # the step down to the terrace (2 x 0.175)
     u0, u1, v0, v1, z = PB.CANOPY                                                    # the terrace canopy: timber roof on black posts
     box('ext', (u0, v0, z - .22), (u1, v1, z), 'timber'); box('ext', (u0 - .08, v0 - .08, z - .28), (u1 + .08, v0, z + .05), 'frame', False)
     for a in (u0 - .08, u1): box('ext', (a, v0, z - .28), (a + .08, v1, z + .05), 'frame', False)

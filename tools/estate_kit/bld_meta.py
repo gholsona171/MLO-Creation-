@@ -16,6 +16,7 @@ LEAF = {'vc_door': SWING, 'vc_front': SWING, 'vc_slider': SLIDE, 'vc_toolwall': 
 MAP_DOOR = 1572864; TC = 'mp_heist_tuner_smshop_default'; EXT_LOD = 1500
 C9HP = Path(r'C:\C9Test\cloud9\scripts\C9_HousingProps\stream'); DYNAMIC = 1 << 17
 TV = Path(r'C:\Users\anton\Documents\Codex\MLO-Creation\tools\tv_pack\work\tc_prop_tv.ydr'); TV2 = Path(r'C:\Users\anton\Documents\Codex\graveyard_towyard\resource\tc_tv\stream\tc_prop_tv.ydr')
+MIRROR = Path(r'C:\Users\anton\Documents\Codex\TowerCity\resource\tower_city\stream\tc_prop_mirror.ydr')      # a 1 x 1 m mirror_default panel facing -y
 NT = lambda n, d: tuple(round(x, 4) for x in (n, d))
 
 
@@ -66,7 +67,7 @@ def mlo(name, rooms, portals, props, guid0):
     def entity(arch, pos, heading, lod, flags=None, sc=None):
         e = copy.deepcopy(proto)
         if flags: e.find('flags').set('value', str(flags))
-        if sc: e.find('scaleXY').set('value', f'{sc:.3f}'); e.find('scaleZ').set('value', f'{sc:.3f}')
+        if sc: e.find('scaleXY').set('value', f'{sc[0] if isinstance(sc, (list, tuple)) else sc:.3f}'); e.find('scaleZ').set('value', f'{sc[1] if isinstance(sc, (list, tuple)) else sc:.3f}')
         e.find('archetypeName').text = arch; e.find('guid').set('value', str(guid0 + len(ents))); MM.setvec(e.find('position'), pos); h = math.radians(heading)
         for k, v in zip('xyzw', (0, 0, -math.sin(h / 2), math.cos(h / 2))): e.find('rotation').set(k, f'{v:.7f}')
         e.find('lodDist').set('value', str(lod)); e.find('parentIndex').set('value', '-1'); e.find('lodLevel').text = 'LODTYPES_DEPTH_ORPHANHD'; ents.append(e); return len(ents) - 1
@@ -85,7 +86,7 @@ def mlo(name, rooms, portals, props, guid0):
     for c in list(ps): ps.remove(c)
     for i, P in enumerate(portals):
         p = MM.node(ps, 'Item')
-        for t, v in (('roomFrom', P['from']), ('roomTo', P['to']), ('flags', 0), ('mirrorPriority', 0), ('opacity', 0), ('audioOcclusion', 0)): MM.node(p, t, value=v)
+        for t, v in (('roomFrom', P['from']), ('roomTo', P['to']), ('flags', P['flags']), ('mirrorPriority', 0), ('opacity', 0), ('audioOcclusion', 0)): MM.node(p, t, value=v)
         cs = MM.node(p, 'corners')
         for x, y, z in P['corners']: MM.node(cs, 'Item', f'{x:.4f}, {y:.4f}, {z:.4f}, NaN')
         MM.node(p, 'attachedObjects', ' '.join(map(str, PATT.get(i, []))) or None)
@@ -100,7 +101,7 @@ def bb_of(m):
 
 
 def lod_of(m, sc):
-    b = bb_of(m); s = max(b[3] - b[0], b[4] - b[1], b[5] - b[2]) * sc
+    b = bb_of(m); sc = max(sc) if isinstance(sc, (list, tuple)) else sc; s = max(b[3] - b[0], b[4] - b[1], b[5] - b[2]) * sc
     return 25 if s < .3 else 40 if s < .6 else 60 if s < 1.2 else 90
 
 
@@ -119,6 +120,7 @@ def main():
     for n, (fl, sp) in LEAF.items():
         a = MM.base(arches, n, D[n]['bb_lo'], D[n]['bb_hi'], 150, 80, phys=True); a.find('flags').set('value', str(fl)); a.find('specialAttribute').set('value', str(sp))
     tv = FK.OWN['vc_tv'][0]; MM.base(arches, 'vc_tv', tv[:3], tv[3:], 120, 60); shutil.copy2(TV if TV.exists() else TV2, ST / 'vc_tv.ydr')
+    mr = FK.OWN['vc_mirror'][0]; MM.base(arches, 'vc_mirror', [mr[0], -.005, mr[2]], [mr[3], .005, mr[5]], 60, 30); shutil.copy2(MIRROR, ST / 'vc_mirror.ydr')
     MM._close(root, 'vc_bld', XO); compile_('vc_bld', 'ytyp')
     # the map entities: shells and the roll-up doors
     ents = []
@@ -137,10 +139,10 @@ def main():
             for n, i in b['ids'].items():
                 d = b['drawables'][f'vc_{n}']; lo, hi = d['bb_lo'], d['bb_hi']; cs = [f((x, y, z)) for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])]
                 rooms.append(dict(id=i, name=n, drawable=f'vc_{n}', own_lo=lo, own_hi=hi, pos=f((0, 0, 0)), heading=hd, bb_lo=[min(c[j] for c in cs) for j in range(3)], bb_hi=[max(c[j] for c in cs) for j in range(3)]))
-            portals += [{'from': p['frm'], 'to': p['to'], 'corners': [f(c) for c in p['corners']]} for p in b['portals']]
+            portals += [{'from': p['frm'], 'to': p['to'], 'flags': p.get('flags', 0), 'corners': [f(c) for c in p['corners']]} for p in b['portals']]
             props += [dict(p, pos=f(p['pos']), heading=p['heading'] + hd, **({'portal': p['portal'] + base} if p.get('portal') is not None else {})) for p in b['props']]
         assert len({r['id'] for r in rooms}) == len(rooms) <= 31
-        for p in props: assert p['model'] in LEAF or p['model'] == 'vc_tv' or p['model'].startswith('vc_hp_') or p['model'] in FK.VAN, p['model']
+        for p in props: assert p['model'] in LEAF or p['model'] in FK.OWN or p['model'].startswith('vc_hp_') or p['model'] in FK.VAN, p['model']
         lo, hi, exits, n = mlo(f'vc_{k}', rooms, portals, props, guid); pc = PLAN[k].PC
         MM.ymap(f'vc_{k}_milo_', 'mlo', [(f'vc_{k}', lo, hi)], (*pc['c'], 0.0), pc['h'], XO, guid + 1800, 500, 300, exits=exits)
         compile_(f'vc_{k}', 'ytyp'); compile_(f'vc_{k}_milo_', 'ymap')

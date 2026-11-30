@@ -7,6 +7,7 @@
     the ground stops at their walls (site_plan.HOLES), so the level must not bleed into the land outside: the nodes inside the
     footprint carry the land's own height on from outside (a membrane), and those within CLEAN m outside it take the natural ground
     (the design's smoothing pulled them toward the floor).
+  * a terrace (site_design.PAVE) is no lattice at all: grade_z is its level right to its edge (a 1 m lattice sagged there).
   * the workshop's door side (site_plan.APRON): the motor court rises to 8 cm under the floor along that wall over APRON.run m.
   * rim_z: the outline itself carries Rockstar's own collision height (rim.py); ground_mesh.py and terrain.py use it for the vertices on
     the outline, so ours meets his without a step on his rock faces too.
@@ -45,11 +46,19 @@ def build():
     carry = np.zeros_like(inside)
     for k in ('shop', 'barn'):
         dd = V.distance(fp[k], V.points(X, Y)); near = (dd > 0.0) & (dd <= CLEAN); gz[near & inside] = np.minimum(nat, plan['floors'][k] - .08 if k == 'barn' else 1e9)[near & inside]; carry |= dd <= 0.0
-    # (terraces beside the barn stay level: their own levels win over the cleaned ring)
-    for n, p, z in plan['pave']: gz[V.contains_xy(Polygon(p), X, Y)] = z
+    # the terraces are level to their edges: the nodes just outside an edge lie level with it (no cell that touches the paving can sag), except
+    # along a retaining wall: there the lattice carries the LOW side's ground on under the paving, and the step is inside the wall
+    held = V.MultiLineString(plan['held']); at = lambda a, x, y: float(ndimage.map_coordinates(a, [[(y - d['ys'][0]) / .5], [(x - d['xs'][0]) / .5]], order=1, mode='nearest')[0])
+    for n, p, z in plan['pave']:
+        P = Polygon(p); bd = P.exterior; gz[V.contains_xy(P, X, Y)] = z; dd = V.distance(bd, V.points(X, Y))
+        for j, i in np.argwhere(dd <= 1.7):
+            q = V.Point(X[j, i], Y[j, i]); b = bd.interpolate(bd.project(q)); ins = P.contains(q)
+            if held.distance(b) > .3: gz[j, i] = z if ins or dd[j, i] <= 1.45 else gz[j, i]
+            elif ins and dd[j, i] > 1e-3: k = max(1.1, dd[j, i]) / dd[j, i]; gz[j, i] = at(d['G'], b.x + (b.x - q.x) * k, b.y + (b.y - q.y) * k)
     edge = inside & (d_out <= EDGE); Z = raw.copy()
     w = np.clip((d_out - EDGE) / BLEND, 0, 1); w = w * w * (3 - 2 * w)
     Z[inside] = (raw + w * (gz - raw))[inside]; Z[edge] = raw[edge]
+    for j, i in np.argwhere(inside & V.contains_xy(LineString(SP.ROADKERB).buffer(3.2), X, Y)): Z[j, i] += SP.verge(X[j, i], Y[j, i])      # the old exit's verge behind its kerb
     # the workshop's door side
     A = SP.APRON; q = plan['footprints'][A['piece']]; cx = sum(p[0] for p in q) / 4; cy = sum(p[1] for p in q) / 4
     lv = plan['floors'][A['piece']] - A['drop']; side = max(range(4), key=lambda i: (q[i][0] + q[(i + 1) % 4][0]) / 2)   # (the east side: the motor court)
@@ -91,7 +100,20 @@ def rim_z(x, y):
     s = (C[i] + t[i] * L[i]) / st; k = int(s); u = s - k; n = len(z); return float(z[k % n] * (1 - u) + z[(k + 1) % n] * u), float(d[i])
 
 
-def grade_z(x, y): return _tri('grade', x, y)
+_P = None
+def plate(x, y):
+    """the level of the terrace (x, y) is on, or None"""
+    global _P
+    if _P is None:
+        import sys; sys.path.insert(0, str(T)); import site_plan as SP
+        _P = [(p, z, min(q[0] for q in p), max(q[0] for q in p), min(q[1] for q in p), max(q[1] for q in p), SP.inpoly) for _, p, z in SP.derived()['pave']]
+    for p, z, a, b, c, d, f in _P:
+        if a <= x <= b and c <= y <= d and f(x, y, p): return z
+    return None
+
+
+def land_z(x, y): return _tri('grade', x, y)                  # the ground beside the terraces (and what lies under their edges)
+def grade_z(x, y): z = plate(x, y); return land_z(x, y) if z is None else z
 def raw_z(x, y): return _tri('grade_raw', x, y)
 
 
