@@ -108,3 +108,11 @@ Antonio: "doors, they fall short of their frame. They're not exact." Measured, 0
 `estate_kit/logo_trace.py` (silhouette from the PNG's alpha, closed and simplified) + `struct_signs.py` (cut-out letters, emissivenight front
 at 1.4, black back, posts) make one model per place. An additive PNG (black keyed to clear) has lost its black rims: put it over near-black.
 Stop a running campath take with `_G.__cprun='stop'`; the player now fades out by itself so the recorder ends.
+
+## Map garage roll-ups that must open for cars: run them from the map's own script (Justice Center, 2026-12-01)
+- Jaksam Doors Creator with ox_target shows the lock icon but cannot be used from inside a car, and on foot it only unlocks a
+  roll-up (door state 0, open ratio stays 0). So it does not open a garage for a driver.
+- Works: a client script registers the door (AddDoorToSystem), and each frame moves DoorSystemSetOpenRatio(hash, r, false, true) over 2 s
+  with HoldOpen true and state 0 while open, ratio 0 and state 1 when shut. The server decides (job + duty + in a vehicle + distance) and
+  shares one GlobalState value per door; the driver's client asks again every 1.5 s while near, and it shuts 5 s after the last ask.
+- Two lanes side by side: ask only for the nearest door, or both open. Tested both ways with a car: 0 body damage, off-duty refused.
