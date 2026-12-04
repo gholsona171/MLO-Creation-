@@ -1,0 +1,1 @@
+﻿$log='C:\C9Test\logs'; if(Test-Path "$log\server.pid"){ $id=Get-Content "$log\server.pid"; Get-CimInstance Win32_Process -Filter "ParentProcessId=$id" | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }; Stop-Process -Id $id -Force -ErrorAction SilentlyContinue; Remove-Item "$log\server.pid" }; "stopped"
